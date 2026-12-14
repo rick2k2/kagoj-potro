@@ -1,0 +1,3377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kagoj Potro">
+<title>Kagoj Potro — Smart Digital Envelope, Studio & ATS CV Maker</title>
+
+<!-- Dynamic PWA Manifest Link (populated via JS) -->
+<link id="pwaManifestLink" rel="manifest">
+
+<!-- Beautiful Custom App Icon (SVG + Apple Touch Icon) -->
+<link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='55%25' stop-color='%237c3aed'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='120' fill='url(%23g1)'/%3E%3Crect x='24' y='24' width='464' height='464' rx='100' fill='none' stroke='rgba(255,255,255,0.25)' stroke-width='6'/%3E%3Cpath d='M92 185h328v195a36 36 0 0 1-36 36H128a36 36 0 0 1-36-36V185z' fill='%23ffffff'/%3E%3Cpath d='M92 142a36 36 0 0 1 36-36h96l34 38h126a36 36 0 0 1 36 36v7H92v-43z' fill='%23fbbf24'/%3E%3Crect x='145' y='230' width='150' height='14' rx='7' fill='%23cbd5e1'/%3E%3Crect x='145' y='262' width='115' height='14' rx='7' fill='%23e2e8f0'/%3E%3Ccircle cx='352' cy='325' r='44' fill='%232563eb'/%3E%3Cpath d='M334 325l12 12 24-24' stroke='%23ffffff' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<link id="appleTouchIcon" rel="apple-touch-icon">
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+:root {
+  --bg-main: #090d16;
+  --bg-secondary: #111827;
+  --card-bg: rgba(30, 41, 59, 0.84);
+  --envelope-bg: linear-gradient(145deg, #1e293b, #0f172a);
+  --envelope-flap: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  --border-color: rgba(255, 255, 255, 0.14);
+  --primary: #3b82f6;
+  --primary-2: #8b5cf6;
+  --accent: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg-main);
+  color: var(--text-main);
+  min-height: 100vh;
+  padding-bottom: 84px;
+  transition: background 0.35s ease, color 0.25s ease;
+  overflow-x: hidden;
+}
+
+/* Loading Animation (3s) */
+#loadingOverlay {
+  position: fixed;
+  inset: 0;
+  background: #090d16;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+#loadingOverlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.loader-ring {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 4px solid rgba(59, 130, 246, 0.18);
+  border-top-color: #3b82f6;
+  border-right-color: #10b981;
+  border-bottom-color: #f59e0b;
+  animation: spinRing 0.95s linear infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 28px rgba(59, 130, 246, 0.35);
+}
+.loader-icon {
+  font-size: 1.7rem;
+  color: #fbbf24;
+  animation: pulseLogo 1.2s ease-in-out infinite;
+}
+@keyframes spinRing { to { transform: rotate(360deg); } }
+@keyframes pulseLogo {
+  0%, 100% { transform: scale(0.92); }
+  50% { transform: scale(1.12); }
+}
+
+/* Header */
+header {
+  background: var(--card-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 12px 18px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.app-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+  border: 1px solid rgba(255,255,255,0.22);
+  flex-shrink: 0;
+}
+.app-icon-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.brand-name {
+  font-size: 1.22rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  padding: 9px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border-color);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.15s ease, filter 0.2s ease, background 0.2s ease;
+  color: var(--text-main);
+  background: var(--card-bg);
+  text-decoration: none;
+}
+.btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 5px 15px rgba(59, 130, 246, 0.32);
+}
+.btn-accent { background: var(--accent); color: #ffffff; border: none; }
+.btn-warning { background: rgba(245, 158, 11, 0.18); color: var(--warning); border-color: rgba(245, 158, 11, 0.35); }
+.btn-danger { background: rgba(239, 68, 68, 0.16); color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
+.btn-danger:hover { background: var(--danger); color: #ffffff; }
+.btn-sm { padding: 5px 9px; font-size: 0.75rem; border-radius: 8px; }
+
+/* Container */
+.container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px;
+}
+
+/* Status & Expiry Alert Bar */
+.status-bar {
+  background: var(--card-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.84rem;
+  box-shadow: var(--shadow);
+}
+
+.expiry-banner {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: var(--warning);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 0.84rem;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.76rem;
+}
+.badge-ok { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+.badge-warn { background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
+.badge-danger { background: rgba(239, 68, 68, 0.18); color: #ef4444; }
+
+/* Navigation Tabs */
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  padding: 10px 15px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: 0.2s;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.3);
+}
+
+.view-section { display: none; }
+.view-section.active { display: block; animation: fadeUp 0.25s ease; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.search-wrap {
+  flex: 1;
+  min-width: 220px;
+  position: relative;
+}
+.search-wrap i {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+}
+
+.field, select, textarea {
+  width: 100%;
+  padding: 10px 13px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  color: var(--text-main);
+  outline: none;
+  font-size: 0.88rem;
+}
+.search-wrap input { padding-left: 38px; }
+select { width: auto; min-width: 155px; cursor: pointer; }
+
+/* Envelope / Kham Layout */
+.envelopes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.envelope-card {
+  background: var(--envelope-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 16px;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.envelope-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 6px;
+  background: var(--envelope-flap);
+}
+.envelope-card.pinned-kham::before {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+}
+.envelope-card:hover { transform: translateY(-4px); border-color: var(--primary); }
+
+.envelope-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+.envelope-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: rgba(59, 130, 246, 0.16);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+}
+
+.envelope-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.envelope-toolbar {
+  display: flex;
+  gap: 5px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* File Items Grid */
+.files-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 16px;
+}
+
+.file-card {
+  background: var(--card-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.file-card:hover { transform: translateY(-4px); border-color: var(--primary); }
+
+.file-preview-box {
+  height: 150px;
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+}
+.file-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+.file-ext-tag {
+  position: absolute;
+  top: 9px; left: 9px;
+  background: var(--bg-main);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.file-kham-tag {
+  position: absolute;
+  top: 9px; right: 9px;
+  background: var(--primary);
+  color: #ffffff;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.file-body { padding: 14px; }
+.file-name { font-weight: 700; font-size: 0.96rem; margin-bottom: 4px; word-break: break-word; }
+.file-meta { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 10px; }
+.file-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.file-actions .btn { flex: 1; justify-content: center; padding: 7px 9px; font-size: 0.78rem; }
+
+/* Panels & Tools */
+.panel {
+  background: var(--card-bg);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.tool-box {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+  box-shadow: var(--shadow);
+}
+.tool-box:hover { transform: translateY(-3px); border-color: var(--primary); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+
+.preview-area {
+  background: var(--bg-secondary);
+  border: 1px dashed var(--border-color);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+  margin-top: 14px;
+  overflow-x: auto;
+}
+.preview-area img, .preview-area canvas { max-width: 100%; max-height: 440px; border-radius: 8px; }
+
+/* ================= ATS CV / RESUME BUILDER STYLES ================= */
+.cv-layout {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.cv-block-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  position: relative;
+}
+
+.cv-paper-wrapper {
+  background: #e2e8f0;
+  padding: 14px;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+
+/* ATS-Friendly A4 Paper Sheet */
+#atsResumeSheet {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #111827;
+  padding: 16mm 18mm;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  line-height: 1.48;
+  --cv-accent: #1e3a8a;
+}
+
+.cv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 2.5px solid var(--cv-accent);
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.cv-name {
+  font-size: 22pt;
+  font-weight: 800;
+  color: var(--cv-accent);
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+
+.cv-role {
+  font-size: 11pt;
+  font-weight: 600;
+  color: #374151;
+  margin-top: 3px;
+}
+
+.cv-contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 9.2pt;
+  color: #374151;
+  margin-top: 8px;
+}
+
+.cv-photo-box {
+  width: 92px;
+  height: 110px;
+  border: 1.5px solid var(--cv-accent);
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cv-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cv-sec {
+  margin-bottom: 13px;
+}
+
+.cv-sec-title {
+  font-size: 10.5pt;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--cv-accent);
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 3px;
+  margin-bottom: 7px;
+}
+
+.cv-item {
+  margin-bottom: 8px;
+}
+.cv-item-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 9.8pt;
+  color: #111827;
+}
+.cv-item-sub {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9pt;
+  color: #4b5563;
+  font-weight: 500;
+}
+.cv-item-desc {
+  font-size: 9pt;
+  color: #1f2937;
+  margin-top: 3px;
+  white-space: pre-line;
+}
+
+.cv-footer-sign {
+  margin-top: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 9pt;
+  color: #374151;
+}
+
+.cv-sign-box {
+  text-align: center;
+  min-width: 150px;
+}
+.cv-sign-box img {
+  max-height: 46px;
+  max-width: 150px;
+  display: block;
+  margin: 0 auto 3px;
+}
+.cv-sign-line {
+  border-top: 1px solid #374151;
+  padding-top: 3px;
+  font-weight: 600;
+}
+
+/* CV Theme Variants & Typography */
+#atsResumeSheet.cv-style-classic-bw {
+  --cv-accent: #000000 !important;
+  --cv-highlight-bg: #f3f4f6;
+  --cv-text-tint: #000000;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+#atsResumeSheet.cv-style-classic-bw .cv-name {
+  font-size: 20pt;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+#atsResumeSheet.cv-style-classic-bw .cv-sec-title {
+  background: none;
+  border-bottom: 1.5px solid #000000;
+  color: #000000;
+  font-size: 10pt;
+}
+
+#atsResumeSheet.cv-style-pro-exec {
+  --cv-highlight-bg: #eff6ff;
+  --cv-text-tint: var(--cv-accent);
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+}
+#atsResumeSheet.cv-style-pro-exec .cv-sec-title {
+  border-bottom: 1.5px solid #cbd5e1;
+  font-size: 10.5pt;
+}
+
+#atsResumeSheet.cv-style-modern-highlight {
+  --cv-highlight-bg: color-mix(in srgb, var(--cv-accent) 12%, #ffffff);
+  --cv-text-tint: var(--cv-accent);
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+}
+#atsResumeSheet.cv-style-modern-highlight .cv-name {
+  font-size: 25pt;
+  letter-spacing: -0.6px;
+}
+#atsResumeSheet.cv-style-modern-highlight .cv-role {
+  display: inline-block;
+  background: var(--cv-highlight-bg);
+  color: var(--cv-accent);
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-size: 11.5pt;
+  font-weight: 700;
+}
+#atsResumeSheet.cv-style-modern-highlight .cv-sec-title {
+  background: var(--cv-highlight-bg);
+  border-left: 4px solid var(--cv-accent);
+  border-bottom: none;
+  padding: 4px 9px;
+  font-size: 11pt;
+  border-radius: 0 5px 5px 0;
+}
+
+#atsResumeSheet.cv-style-editorial-serif {
+  --cv-highlight-bg: #fefce8;
+  --cv-text-tint: var(--cv-accent);
+  font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+}
+#atsResumeSheet.cv-style-editorial-serif .cv-name {
+  font-size: 24pt;
+}
+#atsResumeSheet.cv-style-editorial-serif .cv-sec-title {
+  font-size: 11.2pt;
+  border-bottom: 2px dotted var(--cv-accent);
+}
+
+/* Skill Loading Bars in Resume */
+.cv-skills-bar-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+}
+.cv-skill-bar-item {
+  font-size: 8.9pt;
+}
+.cv-skill-bar-top {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  margin-bottom: 3px;
+  color: #111827;
+}
+.cv-skill-bar-level {
+  color: var(--cv-accent);
+  font-weight: 700;
+  font-size: 8.2pt;
+}
+.cv-skill-track {
+  width: 100%;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+.cv-skill-fill {
+  height: 100%;
+  background: var(--cv-accent);
+  border-radius: 99px;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+#atsResumeSheet.cv-style-classic-bw .cv-skill-fill {
+  background: #111827 !important;
+}
+
+/* Language Pills in Resume (Max 6) */
+.cv-lang-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px 12px;
+}
+.cv-lang-card {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 3px solid var(--cv-accent);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 8.6pt;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Modals */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(7px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal.active { display: flex; }
+
+.modal-box {
+  background: var(--bg-secondary);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 580px;
+  padding: 22px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+.close-x { background: none; border: none; color: var(--text-muted); font-size: 1.4rem; cursor: pointer; }
+
+/* Clean Settings Section Items */
+.settings-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-preview-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-preview-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* Lock Shield */
+#accessShield {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-main);
+  z-index: 4000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+}
+
+footer {
+  text-align: center;
+  padding: 22px 16px;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  body.print-passport #printableSheetArea,
+  body.print-passport #printableSheetArea * {
+    visibility: visible !important;
+  }
+  body.print-passport #printableSheetArea {
+    position: fixed;
+    left: 0; top: 0;
+    width: 100%;
+    margin: 0; padding: 0;
+    background: #ffffff !important;
+  }
+
+  body.print-cv #atsResumeSheet,
+  body.print-cv #atsResumeSheet * {
+    visibility: visible !important;
+  }
+  body.print-cv #atsResumeSheet {
+    position: fixed;
+    left: 0; top: 0;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+@media (max-width: 920px) {
+  .cv-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .brand-name { font-size: 1.05rem; }
+  .btn span.hide-sm { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- 3-Second Loading Screen -->
+<div id="loadingOverlay">
+  <div class="loader-ring">
+    <i class="fa-solid fa-envelope-open-text loader-icon"></i>
+  </div>
+  <h3 style="margin-top:16px; font-weight:800; letter-spacing:0.4px;">Kagoj Potro</h3>
+  <p style="color:#94a3b8; font-size:0.84rem; margin-top:4px;" data-i18n="loadingText">Loading your digital envelopes...</p>
+</div>
+
+<!-- Vault Lock / Unauthorized Shield -->
+<div id="accessShield">
+  <div class="panel" style="max-width:400px; width:100%;">
+    <i class="fa-solid fa-user-shield" style="font-size:3rem; color:var(--danger); margin-bottom:12px;"></i>
+    <h2>Restricted Vault Access</h2>
+    <p style="color:var(--text-muted); font-size:0.86rem; margin:8px 0 16px;">
+      Enter your 4-digit Vault PIN or sign in with your account to unlock Kagoj Potro.
+    </p>
+    <div class="form-group">
+      <input type="email" id="shieldEmail" class="field" placeholder="Account Email (optional)">
+    </div>
+    <div class="form-group">
+      <input type="password" id="shieldSecret" class="field" placeholder="4-digit PIN or Account Password">
+    </div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="unlockVaultShield()">
+      <i class="fa-solid fa-unlock"></i> Unlock Vault
+    </button>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="brand-wrap" onclick="switchTab('khamTab')">
+    <div class="app-icon-box" title="Kagoj Potro">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="hdrIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2563eb"/>
+            <stop offset="55%" stop-color="#7c3aed"/>
+            <stop offset="100%" stop-color="#10b981"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" fill="url(#hdrIconGrad)"/>
+        <path d="M92 185h328v195a36 36 0 0 1-36 36H128a36 36 0 0 1-36-36V185z" fill="#ffffff"/>
+        <path d="M92 142a36 36 0 0 1 36-36h96l34 38h126a36 36 0 0 1 36 36v7H92v-43z" fill="#fbbf24"/>
+        <rect x="145" y="230" width="150" height="14" rx="7" fill="#cbd5e1"/>
+        <rect x="145" y="262" width="115" height="14" rx="7" fill="#e2e8f0"/>
+        <circle cx="352" cy="325" r="44" fill="#2563eb"/>
+        <path d="M334 325l12 12 24-24" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+    <div class="brand-name">Kagoj Potro</div>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn" id="quickLockBtn" style="display:none;" onclick="lockVaultNow()" title="Quick Lock Vault">
+      <i class="fa-solid fa-lock" style="color:var(--warning);"></i>
+    </button>
+    <button class="btn" onclick="toggleAppLang()" title="Switch English / বাংলা">
+      <i class="fa-solid fa-language"></i> <span id="langToggleLabel">বাংলা</span>
+    </button>
+    <button class="btn" onclick="openModal('settingsModal')" title="Settings">
+      <i class="fa-solid fa-gear"></i> <span class="hide-sm" data-i18n="settings">Settings</span>
+    </button>
+    <button class="btn btn-primary" onclick="openAddFileModal()">
+      <i class="fa-solid fa-plus"></i> <span class="hide-sm" data-i18n="addFile">Add File</span>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <span id="dbBadge" class="badge badge-ok"><i class="fa-solid fa-cloud"></i> Firebase: kagoj-potro</span>
+      <span id="userBadge" class="badge badge-ok"><i class="fa-solid fa-user"></i> <span id="userBadgeText">Guest</span></span>
+    </div>
+    <div style="color:var(--text-muted); font-size:0.82rem;">
+      <span data-i18n="envelopesLabel">Envelopes</span>: <strong id="khamCountLabel" style="color:var(--text-main);">0</strong> |
+      <span data-i18n="filesLabel">Files</span>: <strong id="fileCountLabel" style="color:var(--text-main);">0</strong>
+    </div>
+  </div>
+
+  <!-- Expiry / Renewal Reminder Banner -->
+  <div class="expiry-banner" id="expiryAlertBanner">
+    <div><i class="fa-solid fa-bell"></i> <span id="expiryAlertText"></span></div>
+    <button class="btn btn-sm btn-warning" onclick="filterExpiringFiles()">View Expiring</button>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-khamTab" onclick="switchTab('khamTab')">
+      <i class="fa-solid fa-envelopes-bulk"></i> <span data-i18n="tabKham">Kham & Files</span>
+    </button>
+    <button class="tab-btn" id="tab-cvTab" onclick="switchTab('cvTab')">
+      <i class="fa-solid fa-file-signature"></i> <span data-i18n="tabCv">2s CV / Resume Maker</span>
+    </button>
+    <button class="tab-btn" id="tab-passportTab" onclick="switchTab('passportTab')">
+      <i class="fa-solid fa-id-badge"></i> <span data-i18n="tabPassport">Passport Photo & Print</span>
+    </button>
+    <button class="tab-btn" id="tab-toolsTab" onclick="switchTab('toolsTab')">
+      <i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="tabTools">PDF, OCR & Scanner</span>
+    </button>
+    <button class="tab-btn" id="tab-notesTab" onclick="switchTab('notesTab')">
+      <i class="fa-solid fa-note-sticky"></i> <span data-i18n="tabNotes">Notes</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: KHAM (ENVELOPES) & FILES -->
+  <div id="khamTab" class="view-section active">
+    <div class="controls">
+      <div class="search-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="fileSearch" class="field" placeholder="Search files by name, type, kham, or note..." oninput="renderFiles()">
+      </div>
+      <select id="khamFilter" onchange="activeKham = this.value; renderFiles();">
+        <option value="ALL">All Khams (Envelopes)</option>
+      </select>
+      <button class="btn btn-accent" onclick="createNewKhamPrompt()">
+        <i class="fa-solid fa-folder-plus"></i> <span data-i18n="newKham">New Kham</span>
+      </button>
+    </div>
+
+    <h3 style="margin-bottom:10px; font-size:0.98rem; color:var(--text-muted);">
+      <i class="fa-solid fa-envelope"></i> <span data-i18n="yourKhams">Your Khams (Pinned appear first)</span>
+    </h3>
+    <div class="envelopes-grid" id="envelopesGrid"></div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+      <h3 style="font-size:0.98rem;">
+        <i class="fa-solid fa-file-lines" style="color:var(--primary);"></i>
+        <span id="currentKhamHeading">All Stored Files</span>
+      </h3>
+      <button class="btn btn-sm" id="showAllFilesBtn" style="display:none;" onclick="selectKham('ALL')">
+        Show All Khams
+      </button>
+    </div>
+    <div class="files-grid" id="filesGrid"></div>
+  </div>
+
+  <!-- TAB 2: 2s ATS-FRIENDLY CV / RESUME MAKER -->
+  <div id="cvTab" class="view-section">
+    <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <h2><i class="fa-solid fa-file-signature" style="color:var(--primary);"></i> 2s ATS-Friendly CV / Resume Maker</h2>
+        <p style="color:var(--text-muted); font-size:0.84rem;">
+          Fill your details below — live ATS-optimized A4 resume updates instantly. Photo, Signature, Multiple Qualifications, Experience & References are all optional.
+        </p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="saveCvDraft()"><i class="fa-solid fa-floppy-disk"></i> Save Draft</button>
+        <button class="btn btn-accent" onclick="saveCvToKham()"><i class="fa-solid fa-envelope"></i> Save in Kham</button>
+        <button class="btn btn-primary" onclick="printAtsResume()"><i class="fa-solid fa-print"></i> 1-Click Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div class="cv-layout">
+      <!-- Left: Form Inputs -->
+      <div class="panel">
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Resume Template Style</label>
+            <select id="cvTemplateStyle" class="field" onchange="handleCvTemplateChange()">
+              <option value="cv-style-pro-exec">1. Professional Executive</option>
+              <option value="cv-style-classic-bw">2. Basic Black & White (ATS)</option>
+              <option value="cv-style-modern-highlight">3. Modern Highlight & Varied Fonts</option>
+              <option value="cv-style-editorial-serif">4. Editorial Serif & Accent</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Accent / Highlight Color</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="cvThemePreset" class="field" style="flex:1;" onchange="document.getElementById('cvAccentColor').value=this.value; renderCvPreview();">
+                <option value="#1e3a8a">Navy Blue</option>
+                <option value="#0f766e">Teal Green</option>
+                <option value="#000000">Pure Black</option>
+                <option value="#6d28d9">Royal Purple</option>
+                <option value="#b91c1c">Crimson Red</option>
+                <option value="#b45309">Warm Amber</option>
+              </select>
+              <input type="color" id="cvAccentColor" value="#1e3a8a" style="width:40px; height:38px; border:none; border-radius:8px; cursor:pointer;" onchange="renderCvPreview()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Target Job Title / Headline</label>
+            <input type="text" id="cvHeadline" class="field" placeholder="e.g., Web Developer / Accountant" oninput="renderCvPreview()">
+          </div>
+        </div>
+
+        <h4 style="margin:10px 0 8px; color:var(--primary);">1. Personal Details</h4>
+        <div class="grid-2">
+          <div class="form-group"><label>Full Name *</label><input type="text" id="cvName" class="field" placeholder="Your Full Name" oninput="renderCvPreview()"></div>
+          <div class="form-group"><label>Phone Number *</label><input type="text" id="cvPhone" class="field" placeholder="+91 98765 43210" oninput="renderCvPreview()"></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Email Address *</label><input type="email" id="cvEmail" class="field" placeholder="name@email.com" oninput="renderCvPreview()"></div>
+          <div class="form-group"><label>Full Address / City, State</label><input type="text" id="cvAddress" class="field" placeholder="Murshidabad, West Bengal, India" oninput="renderCvPreview()"></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Date of Birth (Optional)</label><input type="text" id="cvDob" class="field" placeholder="DD/MM/YYYY" oninput="renderCvPreview()"></div>
+          <div class="form-group"><label>Nationality / Gender (Optional)</label><input type="text" id="cvNat" class="field" placeholder="Indian / Male" oninput="renderCvPreview()"></div>
+        </div>
+
+        <!-- Optional Photo & Signature -->
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Profile Photo (Optional)</label>
+            <div style="display:flex; gap:6px;">
+              <input type="file" id="cvPhotoInput" accept="image/*" class="field" onchange="handleCvImage(this, 'photo')">
+              <button class="btn btn-danger btn-sm" onclick="clearCvImage('photo')" title="Remove Photo">&times;</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Digital Signature Image (Optional)</label>
+            <div style="display:flex; gap:6px;">
+              <input type="file" id="cvSignInput" accept="image/*" class="field" onchange="handleCvImage(this, 'sign')">
+              <button class="btn btn-danger btn-sm" onclick="clearCvImage('sign')" title="Remove Signature">&times;</button>
+            </div>
+          </div>
+        </div>
+
+        <h4 style="margin:10px 0 8px; color:var(--primary);">2. Professional Summary & Links</h4>
+        <div class="form-group">
+          <label>Career Objective / Summary</label>
+          <textarea id="cvSummary" rows="3" placeholder="Results-oriented professional skilled in..." oninput="renderCvPreview()"></textarea>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">Portfolio / LinkedIn / GitHub Links</label>
+          <button class="btn btn-sm btn-accent" onclick="addCvRow('links')"><i class="fa-solid fa-plus"></i> Add Link</button>
+        </div>
+        <div id="cvLinksList"></div>
+
+        <h4 style="margin:12px 0 8px; color:var(--primary); display:flex; justify-content:space-between; align-items:center;">
+          <span>3. Education / Multiple Qualifications</span>
+          <button class="btn btn-sm btn-accent" onclick="addCvRow('edu')"><i class="fa-solid fa-plus"></i> Add Qualification</button>
+        </h4>
+        <div id="cvEduList"></div>
+
+        <h4 style="margin:12px 0 8px; color:var(--primary); display:flex; justify-content:space-between; align-items:center;">
+          <span>4. Work Experience / Projects (Multiple)</span>
+          <button class="btn btn-sm btn-accent" onclick="addCvRow('exp')"><i class="fa-solid fa-plus"></i> Add Experience</button>
+        </h4>
+        <div id="cvExpList"></div>
+
+        <h4 style="margin:12px 0 8px; color:var(--primary); display:flex; justify-content:space-between; align-items:center;">
+          <span>5. Skills with Loading Bar (% / Expert / Master)</span>
+          <button class="btn btn-sm btn-accent" onclick="addCvRow('skills')"><i class="fa-solid fa-plus"></i> Add Skill</button>
+        </h4>
+        <div id="cvSkillsList"></div>
+
+        <h4 style="margin:12px 0 8px; color:var(--primary); display:flex; justify-content:space-between; align-items:center;">
+          <span>6. Languages Known (Max 6)</span>
+          <button class="btn btn-sm btn-accent" id="addCvLangBtn" onclick="addCvRow('langs')"><i class="fa-solid fa-plus"></i> Add Language</button>
+        </h4>
+        <div id="cvLangsList"></div>
+
+        <h4 style="margin:12px 0 8px; color:var(--primary);">7. Certifications & Hobbies</h4>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Certifications / Achievements (Optional)</label>
+            <textarea id="cvCerts" rows="2" placeholder="Certificate names..." oninput="renderCvPreview()"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Hobbies & Interests (Optional)</label>
+            <textarea id="cvHobbies" rows="2" placeholder="Reading, Photography, Coding..." oninput="renderCvPreview()"></textarea>
+          </div>
+        </div>
+
+        <h4 style="margin:12px 0 8px; color:var(--primary); display:flex; justify-content:space-between; align-items:center;">
+          <span>8. References (Optional)</span>
+          <button class="btn btn-sm btn-accent" onclick="addCvRow('ref')"><i class="fa-solid fa-plus"></i> Add Reference</button>
+        </h4>
+        <div id="cvRefList"></div>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="form-group"><label>Declaration Text (Optional)</label><input type="text" id="cvDeclaration" class="field" value="I hereby declare that the above information is true and correct to the best of my knowledge." oninput="renderCvPreview()"></div>
+          <div class="form-group"><label>Place & Date for Footer</label><input type="text" id="cvPlaceDate" class="field" placeholder="Place: Murshidabad | Date: ..." oninput="renderCvPreview()"></div>
+        </div>
+      </div>
+
+      <!-- Right: Live ATS Resume Preview -->
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.85rem; font-weight:700; color:var(--accent);">
+            <i class="fa-solid fa-circle-check"></i> Live ATS A4 Print Preview
+          </span>
+          <button class="btn btn-primary btn-sm" onclick="printAtsResume()">
+            <i class="fa-solid fa-print"></i> Print Resume
+          </button>
+        </div>
+        <div class="cv-paper-wrapper">
+          <div id="atsResumeSheet"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PASSPORT SIZE PHOTO STUDIO & PRINT -->
+  <div id="passportTab" class="view-section">
+    <div class="panel">
+      <h2 style="margin-bottom:6px;"><i class="fa-solid fa-id-badge" style="color:var(--primary);"></i> Passport Size Photo Studio & Print</h2>
+      <p style="color:var(--text-muted); font-size:0.84rem; margin-bottom:14px;">
+        Choose Passport (3.5×4.5cm), Stamp, or Postcard preset, 2–50 copies, border color, background removal/color, brightness/contrast, and paper layout.
+      </p>
+
+      <div class="grid-4">
+        <div class="form-group">
+          <label>1. Upload Photo</label>
+          <input type="file" id="ppSourceFile" accept="image/*" class="field" onchange="handlePassportSource(this)">
+        </div>
+        <div class="form-group">
+          <label>2. Photo Size Preset</label>
+          <select id="ppSizePreset" class="field" onchange="renderPassportSheet()">
+            <option value="passport">Passport (3.5 × 4.5 cm)</option>
+            <option value="stamp">Stamp Size (2.0 × 2.5 cm)</option>
+            <option value="visa">Square Visa (5.0 × 5.0 cm)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>3. Copies (2 to 50)</label>
+          <input type="number" id="ppQty" class="field" value="8" min="2" max="50" onchange="renderPassportSheet()">
+        </div>
+        <div class="form-group">
+          <label>4. Paper Size</label>
+          <select id="ppPaperSize" class="field" onchange="renderPassportSheet()">
+            <option value="A4">A4 Sheet</option>
+            <option value="Letter">Letter Sheet</option>
+            <option value="Legal">Legal Sheet</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="form-group">
+          <label>5. Border Option & Color</label>
+          <div style="display:flex; gap:6px;">
+            <select id="ppBorderMode" class="field" style="flex:1;" onchange="renderPassportSheet()">
+              <option value="bordered">With Border</option>
+              <option value="borderless">No Border</option>
+            </select>
+            <input type="color" id="ppBorderColor" value="#000000" style="width:42px; height:38px; border:none; border-radius:8px;" onchange="renderPassportSheet()">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>6. Background Color & Remove</label>
+          <div style="display:flex; gap:6px;">
+            <input type="color" id="ppBgColor" value="#ffffff" style="width:42px; height:38px; border:none; border-radius:8px;" onchange="renderPassportSheet()">
+            <button class="btn" style="flex:1; justify-content:center;" onclick="removeBgOneClick('passport')">Remove BG</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>7. Brightness: <span id="ppBrightVal">100%</span></label>
+          <input type="range" id="ppBright" min="70" max="140" value="100" style="width:100%;" oninput="document.getElementById('ppBrightVal').textContent=this.value+'%'; renderPassportSheet();">
+        </div>
+        <div class="form-group">
+          <label>8. Contrast: <span id="ppContrastVal">100%</span></label>
+          <input type="range" id="ppContrast" min="70" max="150" value="100" style="width:100%;" oninput="document.getElementById('ppContrastVal').textContent=this.value+'%'; renderPassportSheet();">
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+        <button class="btn btn-primary" onclick="renderPassportSheet()"><i class="fa-solid fa-rotate"></i> Generate Sheet</button>
+        <button class="btn btn-accent" id="ppDlBtn" style="display:none;" onclick="downloadPassportJPG()"><i class="fa-solid fa-download"></i> Download JPG</button>
+        <button class="btn" id="ppPdfBtn" style="display:none;" onclick="downloadPassportPDF()"><i class="fa-solid fa-file-pdf"></i> Save PDF</button>
+        <button class="btn" id="ppPrintBtn" style="display:none;" onclick="printPassportSheet()"><i class="fa-solid fa-print"></i> Print Sheet</button>
+      </div>
+
+      <div class="preview-area" id="printableSheetArea">
+        <p style="color:var(--text-muted); font-size:0.86rem;">Upload a photo to generate your passport size print sheet.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: PDF, MULTI-LANG OCR, TARGET KB COMPRESS & DOCUMENT SCANNER -->
+  <div id="toolsTab" class="view-section">
+    <div class="tools-grid">
+      <div class="tool-box" onclick="openSubTool('img2pdf')">
+        <i class="fa-solid fa-file-pdf" style="font-size:1.45rem; color:#ef4444; margin-bottom:8px; display:block;"></i>
+        <h4>Images to PDF</h4>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Combine multiple images into a single PDF.</p>
+      </div>
+      <div class="tool-box" onclick="openSubTool('txt2pdf')">
+        <i class="fa-solid fa-file-lines" style="font-size:1.45rem; color:#10b981; margin-bottom:8px; display:block;"></i>
+        <h4>Text to PDF</h4>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Convert written text into a clean PDF.</p>
+      </div>
+      <div class="tool-box" onclick="openSubTool('img2txt')">
+        <i class="fa-solid fa-font" style="font-size:1.45rem; color:#f59e0b; margin-bottom:8px; display:block;"></i>
+        <h4>Multi-Lang OCR (Eng/Ben/Hin)</h4>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Extract English, Bengali or Hindi text from images.</p>
+      </div>
+      <div class="tool-box" onclick="openSubTool('bgStudio')">
+        <i class="fa-solid fa-wand-magic" style="font-size:1.45rem; color:#8b5cf6; margin-bottom:8px; display:block;"></i>
+        <h4>Scanner, BG Remove & Target KB</h4>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Document scan clean, BG remove/color, resize & exact KB limit.</p>
+      </div>
+    </div>
+
+    <div id="subToolPanel" class="panel" style="display:none;"></div>
+  </div>
+
+  <!-- TAB 5: NOTES -->
+  <div id="notesTab" class="view-section">
+    <div class="panel">
+      <h3 style="margin-bottom:12px;"><i class="fa-solid fa-pen-to-square" style="color:var(--accent);"></i> Save Important Note</h3>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <input type="text" id="noteTitle" class="field" placeholder="Note Title (e.g., Bank Details, Application ID)">
+        <button class="btn btn-accent" style="justify-content:center;" onclick="saveNoteItem()">
+          <i class="fa-solid fa-floppy-disk"></i> Save Note
+        </button>
+      </div>
+      <textarea id="noteBody" rows="3" placeholder="Write your note here..."></textarea>
+    </div>
+    <div class="files-grid" id="notesGrid"></div>
+  </div>
+</div>
+
+<!-- ADD FILE MODAL -->
+<div class="modal" id="addFileModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="fa-solid fa-envelope-circle-check" style="color:var(--primary);"></i> Put File Into Kham</h3>
+      <button class="close-x" onclick="closeModal('addFileModal')">&times;</button>
+    </div>
+    <div class="form-group">
+      <label>File Display Name *</label>
+      <input type="text" id="newFileName" class="field" placeholder="e.g., Identity Card, Insurance, Marksheet">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Select Kham (Envelope)</label>
+        <select id="newFileKham" class="field"></select>
+      </div>
+      <div class="form-group">
+        <label>Or Create New Kham</label>
+        <input type="text" id="newKhamInline" class="field" placeholder="New kham name (optional)">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Expiry / Renewal Date (Optional)</label>
+        <input type="date" id="newFileExpiry" class="field">
+      </div>
+      <div class="form-group">
+        <label>Short Note / Tag (Optional)</label>
+        <input type="text" id="newFileNote" class="field" placeholder="e.g., Original scan">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Choose File (JPG, PNG, JPEG, PDF, TXT, DOC, DOCX) *</label>
+      <input type="file" id="newFileInput" accept=".jpg,.jpeg,.png,.pdf,.txt,.doc,.docx,image/*,application/pdf,text/plain" class="field" onchange="handleNewFilePick(this)">
+      <small id="pickedFileInfo" style="color:var(--accent); display:block; margin-top:6px;"></small>
+    </div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center;" id="saveFileBtn" onclick="saveNewFile()">
+      <i class="fa-solid fa-check"></i> Store in Kham
+    </button>
+  </div>
+</div>
+
+<!-- FILE VIEWER / PRINT / SHARE MODAL -->
+<div class="modal" id="openFileModal">
+  <div class="modal-box" style="max-width:700px;">
+    <div class="modal-head">
+      <h3 id="viewerTitle">File Preview</h3>
+      <button class="close-x" onclick="closeModal('openFileModal')">&times;</button>
+    </div>
+    <div id="viewerBody" style="min-height:180px; text-align:center;"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap;">
+      <button class="btn" onclick="shareCurrentFile()"><i class="fa-solid fa-share-nodes"></i> Share</button>
+      <button class="btn" onclick="printCurrentViewerFile()"><i class="fa-solid fa-print"></i> Print</button>
+      <a id="viewerDownloadBtn" class="btn btn-accent"><i class="fa-solid fa-download"></i> Download</a>
+      <button class="btn" onclick="closeModal('openFileModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLEAN SETTINGS MODAL -->
+<div class="modal" id="settingsModal">
+  <div class="modal-box" style="max-width:540px;">
+    <div class="modal-head">
+      <h3><i class="fa-solid fa-gear" style="color:var(--primary);"></i> Settings</h3>
+      <button class="close-x" onclick="closeModal('settingsModal')">&times;</button>
+    </div>
+
+    <!-- Mobile App Install / Download Card -->
+    <div class="settings-card" style="border-color:var(--primary);">
+      <div class="settings-row" style="flex-wrap:wrap;">
+        <div class="app-preview-badge">
+          <div class="app-preview-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="52" height="52">
+              <defs>
+                <linearGradient id="setIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#2563eb"/>
+                  <stop offset="55%" stop-color="#7c3aed"/>
+                  <stop offset="100%" stop-color="#10b981"/>
+                </linearGradient>
+              </defs>
+              <rect width="512" height="512" fill="url(#setIconGrad)"/>
+              <path d="M92 185h328v195a36 36 0 0 1-36 36H128a36 36 0 0 1-36-36V185z" fill="#ffffff"/>
+              <path d="M92 142a36 36 0 0 1 36-36h96l34 38h126a36 36 0 0 1 36 36v7H92v-43z" fill="#fbbf24"/>
+              <rect x="145" y="230" width="150" height="14" rx="7" fill="#cbd5e1"/>
+              <rect x="145" y="262" width="115" height="14" rx="7" fill="#e2e8f0"/>
+              <circle cx="352" cy="325" r="44" fill="#2563eb"/>
+              <path d="M334 325l12 12 24-24" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </div>
+          <div>
+            <strong style="font-size:0.95rem;">Kagoj Potro Mobile App</strong>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Install on phone home screen with custom icon</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="installMobileBtn" onclick="installMobileApp()">
+          <i class="fa-solid fa-mobile-screen-button"></i> Download on Mobile
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Tools Shortcuts -->
+    <div class="settings-card">
+      <div class="grid-2">
+        <button class="btn" style="justify-content:center;" onclick="closeModal('settingsModal'); switchTab('cvTab');">
+          <i class="fa-solid fa-file-signature" style="color:var(--primary);"></i> 2s CV Maker
+        </button>
+        <button class="btn" style="justify-content:center;" onclick="closeModal('settingsModal'); switchTab('passportTab');">
+          <i class="fa-solid fa-id-badge" style="color:var(--accent);"></i> Passport Photo
+        </button>
+      </div>
+    </div>
+
+    <!-- Clean Theme Dropdown + Mode Toggle -->
+    <div class="settings-card">
+      <div class="settings-row" style="margin-bottom:10px;">
+        <strong><i class="fa-solid fa-palette" style="color:var(--primary-2);"></i> App Theme</strong>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" onclick="setColorMode('dark')"><i class="fa-solid fa-moon"></i> Dark</button>
+          <button class="btn btn-sm" onclick="setColorMode('light')"><i class="fa-solid fa-sun"></i> Light</button>
+        </div>
+      </div>
+      <select id="themeSelectDropdown" class="field" style="width:100%;" onchange="applyTheme(parseInt(this.value, 10), colorMode)"></select>
+    </div>
+
+    <!-- User Account -->
+    <div class="settings-card">
+      <h4 style="margin-bottom:8px; font-size:0.9rem;"><i class="fa-solid fa-user-lock" style="color:var(--accent);"></i> Cloud Account</h4>
+      <div id="authFormArea">
+        <div class="form-group"><input type="text" id="accName" class="field" placeholder="Full Name (for new account)"></div>
+        <div class="grid-2">
+          <div class="form-group"><input type="email" id="accEmail" class="field" placeholder="Email *"></div>
+          <div class="form-group"><input type="password" id="accPass" class="field" placeholder="Password *"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="authAccount('login')">Sign In</button>
+          <button class="btn btn-accent" style="flex:1; justify-content:center;" onclick="authAccount('signup')">Sign Up</button>
+        </div>
+      </div>
+      <div id="authLoggedArea" style="display:none;">
+        <p style="font-size:0.85rem; margin-bottom:8px;">Signed in as: <strong id="authUserDisplay"></strong></p>
+        <button class="btn btn-danger btn-sm" onclick="signOutAccount()">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- Global Vault PIN -->
+    <div class="settings-card">
+      <h4 style="margin-bottom:8px; font-size:0.9rem;"><i class="fa-solid fa-shield-halved" style="color:var(--danger);"></i> Vault Lock PIN</h4>
+      <div style="display:flex; gap:8px;">
+        <input type="password" id="vaultPinSet" class="field" maxlength="4" placeholder="4-digit PIN (empty = off)">
+        <button class="btn btn-primary" onclick="saveVaultPin()">Save PIN</button>
+      </div>
+    </div>
+
+    <!-- Full JSON Backup & Restore -->
+    <div class="settings-card" style="margin-bottom:0;">
+      <h4 style="margin-bottom:8px; font-size:0.9rem;"><i class="fa-solid fa-box-archive" style="color:var(--warning);"></i> Vault Backup & Restore</h4>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" style="flex:1; justify-content:center;" onclick="exportFullBackup()"><i class="fa-solid fa-file-export"></i> Export Backup</button>
+        <label class="btn" style="flex:1; justify-content:center; cursor:pointer;">
+          <i class="fa-solid fa-file-import"></i> Restore Backup
+          <input type="file" accept=".json" style="display:none;" onchange="importFullBackup(this)">
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>Kagoj Potro</strong> — Digital Envelope Vault, Studio & ATS CV Maker | <strong>&lt;/&gt;@rick saha</strong> 2026
+</footer>
+
+<!-- Firebase SDK (Compat for smooth single-file & GitHub Pages execution) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<script>
+// ================= DIRECT FIREBASE CONFIGURATION (kagoj-potro) =================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCSFv5usFl1xEQjJS21yo67JoDzqkhdNgM",
+  authDomain: "kagoj-potro.firebaseapp.com",
+  projectId: "kagoj-potro",
+  storageBucket: "kagoj-potro.firebasestorage.app",
+  messagingSenderId: "362218471428",
+  appId: "1:362218471428:web:20e75f7e26fc0e83b9b551",
+  measurementId: "G-RV99F85XGX"
+};
+
+// ================= GITHUB PAGES & PWA APP ICON SETUP =================
+let deferredInstallPrompt = null;
+
+function isGitHubPagesHost() {
+  return window.location.hostname.endsWith("github.io");
+}
+
+function generateAppIconPng(size) {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  const r = size * 0.23;
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  ctx.lineTo(size - r, 0);
+  ctx.quadraticCurveTo(size, 0, size, r);
+  ctx.lineTo(size, size - r);
+  ctx.quadraticCurveTo(size, size, size - r, size);
+  ctx.lineTo(r, size);
+  ctx.quadraticCurveTo(0, size, 0, size - r);
+  ctx.lineTo(0, r);
+  ctx.quadraticCurveTo(0, 0, r, 0);
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, "#2563eb");
+  grad.addColorStop(0.55, "#7c3aed");
+  grad.addColorStop(1, "#10b981");
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.lineWidth = size * 0.015;
+  ctx.stroke();
+
+  ctx.fillStyle = "#fbbf24";
+  ctx.beginPath();
+  ctx.roundRect(size * 0.18, size * 0.21, size * 0.64, size * 0.22, size * 0.06);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(size * 0.18, size * 0.35, size * 0.64, size * 0.46, size * 0.07);
+  ctx.fill();
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.beginPath();
+  ctx.roundRect(size * 0.28, size * 0.45, size * 0.30, size * 0.03, size * 0.015);
+  ctx.fill();
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.beginPath();
+  ctx.roundRect(size * 0.28, size * 0.52, size * 0.22, size * 0.03, size * 0.015);
+  ctx.fill();
+
+  ctx.fillStyle = "#2563eb";
+  ctx.beginPath();
+  ctx.arc(size * 0.68, size * 0.64, size * 0.09, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = size * 0.022;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(size * 0.64, size * 0.64);
+  ctx.lineTo(size * 0.67, size * 0.67);
+  ctx.lineTo(size * 0.73, size * 0.61);
+  ctx.stroke();
+
+  return canvas.toDataURL("image/png");
+}
+
+function setupPwaInstallAndIcon() {
+  try {
+    const icon192 = generateAppIconPng(192);
+    const icon512 = generateAppIconPng(512);
+
+    const appleIcon = document.getElementById("appleTouchIcon");
+    if (appleIcon) appleIcon.href = icon192;
+
+    // Relative start_url & scope work cleanly on both / and /repo-name/ on GitHub Pages
+    const manifest = {
+      name: "Kagoj Potro",
+      short_name: "Kagoj Potro",
+      description: "Smart Digital Envelope Vault, Studio & ATS CV Maker",
+      start_url: "./",
+      scope: "./",
+      display: "standalone",
+      background_color: "#090d16",
+      theme_color: "#2563eb",
+      icons: [
+        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+      ]
+    };
+
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const manifestUrl = URL.createObjectURL(manifestBlob);
+    document.getElementById("pwaManifestLink").setAttribute("href", manifestUrl);
+
+    // Register lightweight Service Worker when hosted over http/https (e.g., GitHub Pages)
+    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+      const swCode = `
+        const CACHE = "kagoj-potro-gh-v1";
+        self.addEventListener("install", e => {
+          self.skipWaiting();
+          e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./"])));
+        });
+        self.addEventListener("activate", e => {
+          e.waitUntil(self.clients.claim());
+        });
+        self.addEventListener("fetch", e => {
+          if (e.request.method !== "GET") return;
+          e.respondWith(
+            fetch(e.request).then(res => {
+              const copy = res.clone();
+              caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+              return res;
+            }).catch(() => caches.match(e.request))
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl, { scope: "./" }).catch(() => {});
+    }
+  } catch (e) {
+    console.warn("Manifest/SW setup note:", e);
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+
+async function installMobileApp() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      deferredInstallPrompt = null;
+    }
+    return;
+  }
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const msg = isIOS
+    ? "To install Kagoj Potro on your iPhone/iPad with its custom icon:\n1. Tap the Share button (square with up arrow) in Safari.\n2. Scroll down and tap 'Add to Home Screen'."
+    : "To add Kagoj Potro to your phone Home Screen with its custom app icon:\n1. Open your browser menu (⋮ three dots at top right).\n2. Tap 'Add to Home screen' or 'Install app'.\n\nWould you also like to download a standalone HTML copy?";
+
+  if (!isIOS && confirm(msg)) {
+    const htmlDoc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    const blob = new Blob([htmlDoc], { type: "text/html" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "index.html";
+    a.click();
+  } else if (isIOS) {
+    alert(msg);
+  }
+}
+
+// ================= 106 THEMES (CLEAN DROPDOWN) =================
+const THEMES = (() => {
+  const list = [];
+  const basePairs = [
+    ["Midnight Ocean (Default)", "#090d16", "#111827", "#3b82f6", "#06b6d4", "dark"],
+    ["Emerald Vault", "#051612", "#0b2620", "#10b981", "#14b8a6", "dark"],
+    ["Royal Amethyst", "#12091f", "#1e1033", "#8b5cf6", "#ec4899", "dark"],
+    ["Crimson Ember", "#1a080c", "#2c0e15", "#ef4444", "#f97316", "dark"],
+    ["Golden Amber", "#171104", "#291e08", "#f59e0b", "#eab308", "dark"],
+    ["Arctic Frost (Light)", "#f1f5f9", "#ffffff", "#2563eb", "#0284c7", "light"],
+    ["Mint Breeze (Light)", "#ecfdf5", "#ffffff", "#059669", "#0d9488", "light"],
+    ["Rose Quartz (Light)", "#fff1f2", "#ffffff", "#e11d48", "#db2777", "light"],
+    ["Warm Sand (Light)", "#fefce8", "#ffffff", "#d97706", "#ca8a04", "light"],
+    ["Lavender Mist (Light)", "#f5f3ff", "#ffffff", "#7c3aed", "#6366f1", "light"]
+  ];
+  basePairs.forEach(([name, bg, sec, p1, p2, tone]) => {
+    list.push({ name, tone, bgMain: bg, bgSec: sec, primary: p1, primary2: p2 });
+  });
+
+  const hues = [0, 20, 45, 75, 110, 145, 175, 200, 220, 245, 270, 295, 320, 340, 10, 190];
+  const styles = [
+    { prefix: "Gradient", mult: true },
+    { prefix: "Multi-Color", mult: true },
+    { prefix: "Neon", mult: false },
+    { prefix: "Velvet", mult: false },
+    { prefix: "Prism", mult: true },
+    { prefix: "Pastel", mult: true }
+  ];
+  styles.forEach((st, sIdx) => {
+    hues.forEach((h, hIdx) => {
+      const h2 = st.mult ? (h + 55 + sIdx * 15) % 360 : (h + 20) % 360;
+      const isLight = st.prefix === "Pastel";
+      const bgMain = isLight ? `hsl(${h}, 65%, 95%)` : `hsl(${h}, ${28 + (sIdx % 3) * 10}%, ${7 + (hIdx % 4) * 2}%)`;
+      const bgSec = isLight ? `#ffffff` : `hsl(${h}, ${32 + (sIdx % 3) * 8}%, ${12 + (hIdx % 4) * 2}%)`;
+      const primary = isLight ? `hsl(${h}, 75%, 42%)` : `hsl(${h}, 85%, 58%)`;
+      const primary2 = isLight ? `hsl(${h2}, 75%, 46%)` : `hsl(${h2}, 85%, 58%)`;
+      list.push({
+        name: `${st.prefix} ${h}° (${isLight ? "Light" : "Dark"})`,
+        tone: isLight ? "light" : "dark",
+        bgMain, bgSec, primary, primary2
+      });
+    });
+  });
+  return list;
+})();
+
+// ================= STATE =================
+let db = null, auth = null, isFirebaseOn = false;
+let currentUser = null;
+let appLang = localStorage.getItem("kp_lang") || "en";
+let colorMode = localStorage.getItem("kp_mode") || "dark";
+let activeThemeIdx = parseInt(localStorage.getItem("kp_theme_idx") || "0", 10);
+let khamList = [];
+let fileList = [];
+let noteList = [];
+let activeKham = "ALL";
+let filterOnlyExpiring = false;
+let unlockedKhams = {};
+let pickedFilePayload = null;
+let currentViewingFile = null;
+
+// Studio & Passport State
+let ppImgObj = null, ppSheetUrl = "";
+let studioBaseImg = null, studioProcessedUrl = "";
+
+// CV Builder State
+let cvPhotoData = "";
+let cvSignData = "";
+let cvLinks = [{ label: "LinkedIn / Portfolio", url: "" }];
+let cvEdus = [{ degree: "", institute: "", year: "", score: "" }];
+let cvExps = [{ role: "", company: "", duration: "", desc: "" }];
+let cvSkills = [
+  { name: "MS Office & Excel", level: "90%", pct: 90 },
+  { name: "Communication", level: "Expert", pct: 95 }
+];
+let cvLangs = [
+  { name: "English", proficiency: "Fluent" },
+  { name: "Bengali", proficiency: "Native" }
+];
+let cvRefs = [];
+
+const SKILL_LEVEL_OPTIONS = [
+  { label: "10% (Beginner)", pct: 10 },
+  { label: "20% (Basic)", pct: 20 },
+  { label: "25% (Elementary)", pct: 25 },
+  { label: "50% (Intermediate)", pct: 50 },
+  { label: "60% (Competent)", pct: 60 },
+  { label: "75% (Proficient)", pct: 75 },
+  { label: "85% (Advanced)", pct: 85 },
+  { label: "95% (Expert)", pct: 95 },
+  { label: "100% (Master)", pct: 100 }
+];
+
+const LANGUAGE_CHOICES = [
+  "English", "Bengali", "Hindi", "Urdu", "Arabic", "Sanskrit",
+  "Nepali", "Odia", "Assamese", "Tamil", "Telugu", "Marathi",
+  "Gujarati", "Punjabi", "French", "German", "Spanish", "Japanese"
+];
+
+const LANGUAGE_PROFICIENCY = [
+  "Native", "Fluent", "Professional Working", "Read, Write & Speak", "Conversational", "Basic"
+];
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    const ov = document.getElementById("loadingOverlay");
+    if (ov) ov.classList.add("hidden");
+  }, 3000);
+
+  setupPwaInstallAndIcon();
+  renderThemeDropdown();
+  applyTheme(activeThemeIdx, colorMode);
+  applyAppLanguage();
+  document.getElementById("vaultPinSet").value = localStorage.getItem("kp_vault_pin") || "";
+  initFirebaseApp();
+  checkVaultShield();
+  initCvBuilder();
+});
+
+// ================= BILINGUAL UI (EN / BN) =================
+const I18N = {
+  en: {
+    loadingText: "Loading your digital envelopes...",
+    settings: "Settings",
+    addFile: "Add File",
+    envelopesLabel: "Envelopes",
+    filesLabel: "Files",
+    tabKham: "Kham & Files",
+    tabCv: "2s CV / Resume Maker",
+    tabPassport: "Passport Photo & Print",
+    tabTools: "PDF, OCR & Scanner",
+    tabNotes: "Notes",
+    newKham: "New Kham",
+    yourKhams: "Your Khams (Pinned appear first)"
+  },
+  bn: {
+    loadingText: "আপনার ডিজিটাল খাম লোড হচ্ছে...",
+    settings: "সেটিংস",
+    addFile: "ফাইল যোগ করুন",
+    envelopesLabel: "খাম",
+    filesLabel: "ফাইল",
+    tabKham: "খাম ও ফাইল",
+    tabCv: "2s সিভি / রিজিউম মেকার",
+    tabPassport: "পাসপোর্ট ফটো ও প্রিন্ট",
+    tabTools: "PDF, OCR ও স্ক্যানার",
+    tabNotes: "নোটস",
+    newKham: "নতুন খাম",
+    yourKhams: "আপনার খামসমূহ (পিন করা খাম উপরে থাকবে)"
+  }
+};
+
+function toggleAppLang() {
+  appLang = appLang === "en" ? "bn" : "en";
+  localStorage.setItem("kp_lang", appLang);
+  applyAppLanguage();
+}
+
+function applyAppLanguage() {
+  document.getElementById("langToggleLabel").textContent = appLang === "en" ? "বাংলা" : "English";
+  const dict = I18N[appLang] || I18N.en;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (dict[k]) el.textContent = dict[k];
+  });
+}
+
+// ================= CLEAN THEME DROPDOWN & LIGHT/DARK MODE =================
+function renderThemeDropdown() {
+  const select = document.getElementById("themeSelectDropdown");
+  if (!select) return;
+  select.innerHTML = THEMES.map((t, idx) =>
+    `<option value="${idx}" ${idx === activeThemeIdx ? "selected" : ""}>${idx + 1}. ${t.name}</option>`
+  ).join("");
+}
+
+function setColorMode(mode) {
+  colorMode = mode;
+  localStorage.setItem("kp_mode", mode);
+  if (mode === "light" && THEMES[activeThemeIdx].tone === "dark") {
+    const idx = THEMES.findIndex(t => t.tone === "light");
+    if (idx >= 0) activeThemeIdx = idx;
+  } else if (mode === "dark" && THEMES[activeThemeIdx].tone === "light") {
+    const idx = THEMES.findIndex(t => t.tone === "dark");
+    if (idx >= 0) activeThemeIdx = idx;
+  }
+  applyTheme(activeThemeIdx, colorMode);
+  renderThemeDropdown();
+}
+
+function applyTheme(idx, mode) {
+  activeThemeIdx = idx;
+  localStorage.setItem("kp_theme_idx", String(idx));
+  const theme = THEMES[idx] || THEMES[0];
+  const isLight = mode === "light" || theme.tone === "light";
+  const root = document.documentElement;
+
+  if (isLight) {
+    root.style.setProperty("--bg-main", theme.tone === "light" ? theme.bgMain : "#f8fafc");
+    root.style.setProperty("--bg-secondary", "#ffffff");
+    root.style.setProperty("--card-bg", "rgba(255, 255, 255, 0.92)");
+    root.style.setProperty("--envelope-bg", "linear-gradient(145deg, #ffffff, #e2e8f0)");
+    root.style.setProperty("--border-color", "rgba(15, 23, 42, 0.14)");
+    root.style.setProperty("--text-main", "#0f172a");
+    root.style.setProperty("--text-muted", "#475569");
+    root.style.setProperty("--shadow", "0 10px 25px rgba(15, 23, 42, 0.08)");
+  } else {
+    root.style.setProperty("--bg-main", theme.bgMain);
+    root.style.setProperty("--bg-secondary", theme.bgSec);
+    root.style.setProperty("--card-bg", "rgba(30, 41, 59, 0.82)");
+    root.style.setProperty("--envelope-bg", `linear-gradient(145deg, ${theme.bgSec}, ${theme.bgMain})`);
+    root.style.setProperty("--border-color", "rgba(255, 255, 255, 0.14)");
+    root.style.setProperty("--text-main", "#f8fafc");
+    root.style.setProperty("--text-muted", "#94a3b8");
+    root.style.setProperty("--shadow", "0 14px 32px rgba(0, 0, 0, 0.35)");
+  }
+
+  root.style.setProperty("--primary", theme.primary);
+  root.style.setProperty("--primary-2", theme.primary2);
+  root.style.setProperty("--envelope-flap", `linear-gradient(135deg, ${theme.primary}, ${theme.primary2})`);
+
+  const dd = document.getElementById("themeSelectDropdown");
+  if (dd) dd.value = String(idx);
+}
+
+// ================= NAVIGATION & MODALS =================
+function switchTab(tabId) {
+  document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById(tabId).classList.add("active");
+  const btn = document.getElementById("tab-" + tabId);
+  if (btn) btn.classList.add("active");
+}
+function openModal(id) { document.getElementById(id).classList.add("active"); }
+function closeModal(id) { document.getElementById(id).classList.remove("active"); }
+
+// ================= VAULT SHIELD & QUICK LOCK =================
+function checkVaultShield() {
+  const pin = localStorage.getItem("kp_vault_pin") || "";
+  document.getElementById("quickLockBtn").style.display = pin.length === 4 ? "inline-flex" : "none";
+  if (pin.length === 4 && !sessionStorage.getItem("kp_unlocked")) {
+    document.getElementById("accessShield").style.display = "flex";
+  }
+}
+
+function lockVaultNow() {
+  sessionStorage.removeItem("kp_unlocked");
+  unlockedKhams = {};
+  document.getElementById("shieldSecret").value = "";
+  document.getElementById("accessShield").style.display = "flex";
+}
+
+function saveVaultPin() {
+  const p = document.getElementById("vaultPinSet").value.trim();
+  if (p && p.length !== 4) { alert("PIN must be 4 digits or empty."); return; }
+  localStorage.setItem("kp_vault_pin", p);
+  sessionStorage.setItem("kp_unlocked", "1");
+  document.getElementById("quickLockBtn").style.display = p.length === 4 ? "inline-flex" : "none";
+  alert(p ? "4-digit Vault PIN enabled! Quick Lock button added to header." : "Vault PIN disabled.");
+}
+
+async function unlockVaultShield() {
+  const email = document.getElementById("shieldEmail").value.trim();
+  const secret = document.getElementById("shieldSecret").value.trim();
+  const savedPin = localStorage.getItem("kp_vault_pin") || "";
+
+  if (savedPin && secret === savedPin) {
+    sessionStorage.setItem("kp_unlocked", "1");
+    document.getElementById("accessShield").style.display = "none";
+    return;
+  }
+  if (email && secret) {
+    if (isFirebaseOn && auth) {
+      try {
+        await auth.signInWithEmailAndPassword(email, secret);
+        sessionStorage.setItem("kp_unlocked", "1");
+        document.getElementById("accessShield").style.display = "none";
+        return;
+      } catch (e) {}
+    } else {
+      const users = JSON.parse(localStorage.getItem("kp_users") || "{}");
+      if (users[email] && users[email].pass === secret) {
+        currentUser = users[email];
+        localStorage.setItem("kp_active_user", JSON.stringify(currentUser));
+        sessionStorage.setItem("kp_unlocked", "1");
+        document.getElementById("accessShield").style.display = "none";
+        updateUserBadge();
+        loadAllVaultData();
+        return;
+      }
+    }
+  }
+  alert("Access Denied: Wrong PIN or Account credentials.");
+}
+
+// ================= DIRECT FIREBASE INITIALIZATION =================
+function initFirebaseApp() {
+  const badge = document.getElementById("dbBadge");
+  const ghTag = isGitHubPagesHost() ? " • GitHub Pages" : "";
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+    }
+    db = firebase.firestore();
+    auth = firebase.auth();
+    isFirebaseOn = true;
+    badge.className = "badge badge-ok";
+    badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> ${FIREBASE_CONFIG.projectId}${ghTag}`;
+
+    auth.onAuthStateChanged(u => {
+      currentUser = u ? { uid: u.uid, email: u.email, name: u.displayName || u.email.split("@")[0] } : null;
+      updateUserBadge();
+      loadAllVaultData();
+    });
+  } catch (e) {
+    console.warn("Firebase fallback to local:", e);
+    isFirebaseOn = false;
+    badge.className = "badge badge-warn";
+    badge.innerHTML = `<i class="fa-solid fa-database"></i> Local Vault${ghTag}`;
+    useLocalAccount();
+  }
+}
+
+function useLocalAccount() {
+  currentUser = JSON.parse(localStorage.getItem("kp_active_user") || "null");
+  updateUserBadge();
+  loadAllVaultData();
+}
+
+async function authAccount(type) {
+  const name = document.getElementById("accName").value.trim();
+  const email = document.getElementById("accEmail").value.trim();
+  const pass = document.getElementById("accPass").value.trim();
+  if (!email || !pass) { alert("Enter email and password."); return; }
+
+  if (isFirebaseOn && auth) {
+    try {
+      if (type === "signup") {
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        if (name) await cred.user.updateProfile({ displayName: name });
+      } else {
+        await auth.signInWithEmailAndPassword(email, pass);
+      }
+      sessionStorage.setItem("kp_unlocked", "1");
+      closeModal("settingsModal");
+    } catch (e) {
+      const hint = e.code === "auth/configuration-not-found"
+        ? "\n\nTip: In Firebase Console -> Build -> Authentication -> Sign-in method, enable Email/Password and ensure your domain (" + window.location.hostname + ") is in Authorized domains."
+        : "";
+      alert("Auth error: " + e.message + hint);
+    }
+  } else {
+    const users = JSON.parse(localStorage.getItem("kp_users") || "{}");
+    if (type === "signup") {
+      if (users[email]) { alert("Account exists."); return; }
+      users[email] = { uid: "u_" + email, email, pass, name: name || email.split("@")[0] };
+      localStorage.setItem("kp_users", JSON.stringify(users));
+      currentUser = users[email];
+      localStorage.setItem("kp_active_user", JSON.stringify(currentUser));
+    } else {
+      if (!users[email] || users[email].pass !== pass) { alert("Wrong email or password."); return; }
+      currentUser = users[email];
+      localStorage.setItem("kp_active_user", JSON.stringify(currentUser));
+    }
+    sessionStorage.setItem("kp_unlocked", "1");
+    updateUserBadge();
+    loadAllVaultData();
+    closeModal("settingsModal");
+  }
+}
+
+async function signOutAccount() {
+  if (isFirebaseOn && auth) await auth.signOut();
+  else { localStorage.removeItem("kp_active_user"); currentUser = null; updateUserBadge(); loadAllVaultData(); }
+}
+
+function updateUserBadge() {
+  const label = document.getElementById("userBadgeText");
+  const formArea = document.getElementById("authFormArea");
+  const loggedArea = document.getElementById("authLoggedArea");
+  if (currentUser) {
+    label.textContent = currentUser.name;
+    formArea.style.display = "none";
+    loggedArea.style.display = "block";
+    document.getElementById("authUserDisplay").textContent = `${currentUser.name} (${currentUser.email})`;
+  } else {
+    label.textContent = "Guest";
+    formArea.style.display = "block";
+    loggedArea.style.display = "none";
+  }
+}
+
+function uidKey() { return currentUser ? currentUser.uid : "guest_vault"; }
+
+// ================= KHAM (PIN, RENAME, LOCK), FILES (EXPIRY) & BACKUP =================
+const DEFAULT_KHAMS = ["Personal IDs", "Education", "Certificates", "Bills & Receipts", "Office / Work"];
+
+async function loadAllVaultData() {
+  const uid = uidKey();
+  if (isFirebaseOn && db && currentUser) {
+    try {
+      const kSnap = await db.collection("kp_khams").where("uid", "==", uid).get();
+      khamList = kSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (!khamList.length) khamList = DEFAULT_KHAMS.map((n, i) => ({ id: "def_" + i, uid, name: n, pinned: false, pin: "" }));
+
+      const fSnap = await db.collection("kp_files").where("uid", "==", uid).get();
+      fileList = fSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt - a.createdAt);
+
+      const nSnap = await db.collection("kp_notes").where("uid", "==", uid).get();
+      noteList = nSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt - a.createdAt);
+    } catch (e) {
+      console.warn("Firestore read fallback:", e);
+      loadLocalVaultFallback(uid);
+    }
+  } else {
+    loadLocalVaultFallback(uid);
+  }
+
+  refreshKhamSelectors();
+  renderEnvelopes();
+  renderFiles();
+  renderNotes();
+  checkExpiringDocuments();
+}
+
+function loadLocalVaultFallback(uid) {
+  const savedKhams = JSON.parse(localStorage.getItem("kp_khams_" + uid) || "null");
+  khamList = savedKhams || DEFAULT_KHAMS.map((n, i) => ({ id: "def_" + i, uid, name: n, pinned: false, pin: "" }));
+  fileList = JSON.parse(localStorage.getItem("kp_files_" + uid) || "[]");
+  noteList = JSON.parse(localStorage.getItem("kp_notes_" + uid) || "[]");
+}
+
+function persistLocalVault() {
+  const uid = uidKey();
+  localStorage.setItem("kp_khams_" + uid, JSON.stringify(khamList));
+  localStorage.setItem("kp_files_" + uid, JSON.stringify(fileList));
+  localStorage.setItem("kp_notes_" + uid, JSON.stringify(noteList));
+}
+
+function refreshKhamSelectors() {
+  const filterSel = document.getElementById("khamFilter");
+  const modalSel = document.getElementById("newFileKham");
+  filterSel.innerHTML = `<option value="ALL">All Khams (Envelopes)</option>` +
+    khamList.map(k => `<option value="${esc(k.name)}">${esc(k.name)}</option>`).join("");
+  filterSel.value = activeKham;
+  modalSel.innerHTML = khamList.map(k => `<option value="${esc(k.name)}">${esc(k.name)}</option>`).join("");
+}
+
+async function createNewKhamPrompt() {
+  const name = prompt("Enter new Kham (Envelope) name:");
+  if (!name || !name.trim()) return;
+  const clean = name.trim();
+  if (khamList.some(k => k.name.toLowerCase() === clean.toLowerCase())) {
+    alert("This Kham already exists.");
+    return;
+  }
+  const item = { uid: uidKey(), name: clean, pinned: false, pin: "", createdAt: Date.now() };
+  if (isFirebaseOn && db && currentUser) {
+    try {
+      await db.collection("kp_khams").add(item);
+      await loadAllVaultData();
+      return;
+    } catch (e) {}
+  }
+  item.id = "k_" + Date.now();
+  khamList.push(item);
+  persistLocalVault();
+  refreshKhamSelectors();
+  renderEnvelopes();
+}
+
+async function togglePinKham(e, khamId) {
+  e.stopPropagation();
+  const k = khamList.find(x => x.id === khamId);
+  if (!k) return;
+  k.pinned = !k.pinned;
+  if (isFirebaseOn && db && currentUser && !khamId.startsWith("def_")) {
+    try { await db.collection("kp_khams").doc(khamId).update({ pinned: k.pinned }); } catch (err) {}
+  }
+  persistLocalVault();
+  renderEnvelopes();
+}
+
+async function renameKhamAction(e, khamId) {
+  e.stopPropagation();
+  const k = khamList.find(x => x.id === khamId);
+  if (!k) return;
+  const newName = prompt("Rename Kham:", k.name);
+  if (!newName || !newName.trim() || newName.trim() === k.name) return;
+  const clean = newName.trim();
+  const oldName = k.name;
+  k.name = clean;
+  fileList.forEach(f => { if (f.kham === oldName) f.kham = clean; });
+  if (activeKham === oldName) activeKham = clean;
+
+  if (isFirebaseOn && db && currentUser) {
+    try {
+      if (!khamId.startsWith("def_")) await db.collection("kp_khams").doc(khamId).update({ name: clean });
+      for (const f of fileList.filter(x => x.kham === clean)) {
+        if (f.id && !f.id.startsWith("f_")) await db.collection("kp_files").doc(f.id).update({ kham: clean });
+      }
+    } catch (err) {}
+  }
+  persistLocalVault();
+  refreshKhamSelectors();
+  renderEnvelopes();
+  renderFiles();
+}
+
+async function lockKhamAction(e, khamId) {
+  e.stopPropagation();
+  const k = khamList.find(x => x.id === khamId);
+  if (!k) return;
+  if (k.pin) {
+    const check = prompt(`Enter current PIN for "${k.name}" to remove lock:`);
+    if (check !== k.pin) { alert("Wrong PIN!"); return; }
+    k.pin = "";
+    delete unlockedKhams[k.name];
+    alert("Kham lock removed.");
+  } else {
+    const newPin = prompt(`Set a 4-digit PIN lock for "${k.name}":`);
+    if (!newPin || newPin.trim().length < 4) { alert("Enter at least 4 characters/digits."); return; }
+    k.pin = newPin.trim();
+    delete unlockedKhams[k.name];
+    alert(`Kham "${k.name}" is now locked!`);
+  }
+  if (isFirebaseOn && db && currentUser && !khamId.startsWith("def_")) {
+    try { await db.collection("kp_khams").doc(khamId).update({ pin: k.pin }); } catch (err) {}
+  }
+  persistLocalVault();
+  renderEnvelopes();
+  renderFiles();
+}
+
+function selectKham(khamName) {
+  if (khamName !== "ALL") {
+    const k = khamList.find(x => x.name === khamName);
+    if (k && k.pin && !unlockedKhams[khamName]) {
+      const entered = prompt(`"${khamName}" is locked. Enter PIN to open:`);
+      if (entered !== k.pin) {
+        alert("Incorrect PIN!");
+        return;
+      }
+      unlockedKhams[khamName] = true;
+    }
+  }
+  filterOnlyExpiring = false;
+  activeKham = khamName;
+  document.getElementById("khamFilter").value = khamName;
+  renderFiles();
+}
+
+function renderEnvelopes() {
+  const grid = document.getElementById("envelopesGrid");
+  document.getElementById("khamCountLabel").textContent = khamList.length;
+
+  const sortedKhams = [...khamList].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+  grid.innerHTML = sortedKhams.map(k => {
+    const count = fileList.filter(f => f.kham === k.name).length;
+    return `<div class="envelope-card ${k.pinned ? "pinned-kham" : ""}" onclick="selectKham('${escJs(k.name)}')">
+      <div class="envelope-top">
+        <div class="envelope-icon"><i class="fa-solid ${k.pin ? "fa-lock" : "fa-envelope-open"}"></i></div>
+        <span class="badge badge-ok">${count} ${count === 1 ? "file" : "files"}</span>
+      </div>
+      <div class="envelope-title">
+        ${k.pinned ? '<i class="fa-solid fa-thumbtack" style="color:var(--warning); font-size:0.85rem;"></i>' : ''}
+        <span>${esc(k.name)}</span>
+      </div>
+      <div style="font-size:0.76rem; color:var(--text-muted);">${k.pin ? "Protected with PIN" : "Tap to open kham"}</div>
+      <div class="envelope-toolbar">
+        <button class="btn btn-sm" onclick="togglePinKham(event, '${k.id}')" title="Pin/Unpin">
+          <i class="fa-solid fa-thumbtack" style="color:${k.pinned ? "var(--warning)" : "inherit"};"></i>
+        </button>
+        <button class="btn btn-sm" onclick="renameKhamAction(event, '${k.id}')" title="Rename Kham">
+          <i class="fa-solid fa-pen"></i>
+        </button>
+        <button class="btn btn-sm" onclick="lockKhamAction(event, '${k.id}')" title="Lock/Unlock Kham">
+          <i class="fa-solid ${k.pin ? "fa-unlock" : "fa-lock"}"></i>
+        </button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function checkExpiringDocuments() {
+  const now = new Date();
+  const soon = fileList.filter(f => {
+    if (!f.expiryDate) return false;
+    const diffDays = Math.ceil((new Date(f.expiryDate) - now) / (1000 * 60 * 60 * 24));
+    return diffDays <= 30;
+  });
+
+  const banner = document.getElementById("expiryAlertBanner");
+  if (soon.length > 0) {
+    banner.style.display = "flex";
+    document.getElementById("expiryAlertText").innerHTML =
+      `<strong>Reminder:</strong> ${soon.length} document(s) expired or expiring within 30 days (${soon.map(x => esc(x.title)).join(", ")}).`;
+  } else {
+    banner.style.display = "none";
+  }
+}
+
+function filterExpiringFiles() {
+  filterOnlyExpiring = true;
+  activeKham = "ALL";
+  renderFiles();
+}
+
+function openAddFileModal() {
+  refreshKhamSelectors();
+  if (activeKham !== "ALL") document.getElementById("newFileKham").value = activeKham;
+  openModal("addFileModal");
+}
+
+function handleNewFilePick(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    let dataUrl = e.target.result;
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const isImg = ["jpg", "jpeg", "png", "webp"].includes(ext) || file.type.startsWith("image/");
+    if (isImg) dataUrl = await compressDataUrl(dataUrl, 1280, 0.78);
+
+    pickedFilePayload = {
+      fileName: file.name,
+      ext: ext || "file",
+      mime: file.type || "application/octet-stream",
+      dataUrl,
+      isImg
+    };
+    if (!document.getElementById("newFileName").value.trim()) {
+      document.getElementById("newFileName").value = file.name.replace(/\.[^/.]+$/, "");
+    }
+    document.getElementById("pickedFileInfo").textContent = `Ready: ${file.name} (${ext.toUpperCase()})`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveNewFile() {
+  const title = document.getElementById("newFileName").value.trim();
+  let kham = document.getElementById("newFileKham").value;
+  const inlineKham = document.getElementById("newKhamInline").value.trim();
+  const note = document.getElementById("newFileNote").value.trim();
+  const expiryDate = document.getElementById("newFileExpiry").value;
+
+  if (!title || !pickedFilePayload) { alert("Enter file name and choose a file."); return; }
+
+  if (inlineKham) {
+    kham = inlineKham;
+    if (!khamList.some(k => k.name.toLowerCase() === kham.toLowerCase())) {
+      const kObj = { uid: uidKey(), name: kham, pinned: false, pin: "", createdAt: Date.now() };
+      if (isFirebaseOn && db && currentUser) {
+        try { await db.collection("kp_khams").add(kObj); } catch (e) {}
+      } else { kObj.id = "k_" + Date.now(); khamList.push(kObj); }
+    }
+  }
+
+  const record = {
+    uid: uidKey(),
+    title, kham, note, expiryDate,
+    fileName: pickedFilePayload.fileName,
+    ext: pickedFilePayload.ext,
+    mime: pickedFilePayload.mime,
+    isImg: pickedFilePayload.isImg,
+    dataUrl: pickedFilePayload.dataUrl,
+    createdAt: Date.now()
+  };
+
+  if (isFirebaseOn && db && currentUser) {
+    try {
+      await db.collection("kp_files").add(record);
+      await loadAllVaultData();
+    } catch (e) {
+      record.id = "f_" + Date.now();
+      fileList.unshift(record);
+      persistLocalVault();
+      refreshKhamSelectors();
+      renderEnvelopes();
+      renderFiles();
+      checkExpiringDocuments();
+    }
+  } else {
+    record.id = "f_" + Date.now();
+    fileList.unshift(record);
+    persistLocalVault();
+    refreshKhamSelectors();
+    renderEnvelopes();
+    renderFiles();
+    checkExpiringDocuments();
+  }
+
+  document.getElementById("newFileName").value = "";
+  document.getElementById("newKhamInline").value = "";
+  document.getElementById("newFileNote").value = "";
+  document.getElementById("newFileExpiry").value = "";
+  document.getElementById("newFileInput").value = "";
+  document.getElementById("pickedFileInfo").textContent = "";
+  pickedFilePayload = null;
+  closeModal("addFileModal");
+}
+
+function getFileIconHtml(ext) {
+  if (ext === "pdf") return `<i class="fa-solid fa-file-pdf" style="font-size:2.5rem; color:#ef4444; margin-bottom:6px;"></i>`;
+  if (ext === "txt") return `<i class="fa-solid fa-file-lines" style="font-size:2.5rem; color:#10b981; margin-bottom:6px;"></i>`;
+  if (ext === "doc" || ext === "docx") return `<i class="fa-solid fa-file-word" style="font-size:2.5rem; color:#2563eb; margin-bottom:6px;"></i>`;
+  return `<i class="fa-solid fa-file" style="font-size:2.5rem; color:#f59e0b; margin-bottom:6px;"></i>`;
+}
+
+function renderFiles() {
+  const grid = document.getElementById("filesGrid");
+  const q = document.getElementById("fileSearch").value.toLowerCase().trim();
+  const heading = document.getElementById("currentKhamHeading");
+  const backBtn = document.getElementById("showAllFilesBtn");
+
+  heading.textContent = filterOnlyExpiring
+    ? "Expiring / Renewal Alert Files"
+    : (activeKham === "ALL" ? "All Stored Files" : `Kham: ${activeKham}`);
+  backBtn.style.display = (activeKham === "ALL" && !filterOnlyExpiring) ? "none" : "inline-flex";
+
+  const lockedKhamSet = new Set(khamList.filter(k => k.pin && !unlockedKhams[k.name]).map(k => k.name));
+
+  const filtered = fileList.filter(f => {
+    if (lockedKhamSet.has(f.kham)) return false;
+    if (filterOnlyExpiring) {
+      if (!f.expiryDate) return false;
+      const diff = Math.ceil((new Date(f.expiryDate) - new Date()) / (1000 * 60 * 60 * 24));
+      return diff <= 30;
+    }
+    const matchKham = activeKham === "ALL" || f.kham === activeKham;
+    const matchQuery = !q || f.title.toLowerCase().includes(q) || f.ext.toLowerCase().includes(q) ||
+      (f.note && f.note.toLowerCase().includes(q)) || f.kham.toLowerCase().includes(q);
+    return matchKham && matchQuery;
+  });
+
+  document.getElementById("fileCountLabel").textContent = filtered.length;
+
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="panel" style="grid-column:1/-1; text-align:center; padding:38px; color:var(--text-muted);">
+      <i class="fa-regular fa-folder-open" style="font-size:2.4rem; margin-bottom:8px; opacity:0.6;"></i>
+      <h4>No unlocked files to display</h4>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(f => {
+    const thumb = f.isImg
+      ? `<img src="${f.dataUrl}" alt="${esc(f.title)}" loading="lazy">`
+      : `${getFileIconHtml(f.ext)}<span style="font-size:0.76rem; color:var(--text-muted);">${esc(f.fileName || f.ext.toUpperCase())}</span>`;
+
+    const expBadge = f.expiryDate
+      ? `<span class="badge badge-warn" style="margin-bottom:8px;"><i class="fa-regular fa-clock"></i> Exp: ${esc(f.expiryDate)}</span>`
+      : "";
+
+    return `<div class="file-card">
+      <div>
+        <div class="file-preview-box" onclick="openFileViewer('${f.id}')">
+          ${thumb}
+          <span class="file-ext-tag">${esc(f.ext)}</span>
+          <span class="file-kham-tag">${esc(f.kham)}</span>
+        </div>
+        <div class="file-body">
+          <div class="file-name">${esc(f.title)}</div>
+          <div class="file-meta">${esc(f.note || f.fileName || "Stored document")}</div>
+          ${expBadge}
+          <div class="file-actions">
+            <button class="btn btn-primary" onclick="openFileViewer('${f.id}')"><i class="fa-solid fa-folder-open"></i> Open</button>
+            <button class="btn" onclick="moveFileKham('${f.id}')" title="Move Kham"><i class="fa-solid fa-arrow-right-arrow-left"></i></button>
+            <button class="btn btn-danger" onclick="deleteFileItem('${f.id}')" title="Delete"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function openFileViewer(id) {
+  const f = fileList.find(item => item.id === id);
+  if (!f) return;
+  currentViewingFile = f;
+
+  document.getElementById("viewerTitle").textContent = `${f.title} (${f.kham})`;
+  const body = document.getElementById("viewerBody");
+  const dlBtn = document.getElementById("viewerDownloadBtn");
+  dlBtn.href = f.dataUrl;
+  dlBtn.download = f.fileName || `${f.title}.${f.ext}`;
+
+  if (f.isImg) {
+    body.innerHTML = `<img src="${f.dataUrl}" style="max-width:100%; max-height:60vh; border-radius:12px;">`;
+  } else if (f.ext === "pdf") {
+    body.innerHTML = `<iframe src="${f.dataUrl}" style="width:100%; height:58vh; border:1px solid var(--border-color); border-radius:12px;"></iframe>`;
+  } else if (f.ext === "txt") {
+    try {
+      const decoded = decodeURIComponent(escape(atob(f.dataUrl.split(",")[1] || "")));
+      body.innerHTML = `<pre style="text-align:left; white-space:pre-wrap; background:var(--bg-main); padding:14px; border-radius:12px; max-height:55vh; overflow:auto;">${esc(decoded)}</pre>`;
+    } catch (e) {
+      body.innerHTML = `<p>Click Download to view file.</p>`;
+    }
+  } else {
+    body.innerHTML = `<div style="padding:24px;">${getFileIconHtml(f.ext)}<h4>${esc(f.fileName || f.title)}</h4></div>`;
+  }
+  openModal("openFileModal");
+}
+
+function printCurrentViewerFile() {
+  if (!currentViewingFile) return;
+  const w = window.open("", "_blank");
+  if (currentViewingFile.isImg) {
+    w.document.write(`<img src="${currentViewingFile.dataUrl}" style="max-width:100%;" onload="window.print();window.close();">`);
+  } else {
+    w.location.href = currentViewingFile.dataUrl;
+  }
+}
+
+async function shareCurrentFile() {
+  if (!currentViewingFile) return;
+  try {
+    const res = await fetch(currentViewingFile.dataUrl);
+    const blob = await res.blob();
+    const file = new File([blob], currentViewingFile.fileName || "document", { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: currentViewingFile.title, files: [file] });
+      return;
+    }
+  } catch (e) {}
+  alert("Direct file share is supported on mobile browsers. Use Download to share manually.");
+}
+
+async function moveFileKham(id) {
+  const f = fileList.find(x => x.id === id);
+  if (!f) return;
+  const target = prompt(`Move "${f.title}" to Kham:\n(${khamList.map(k => k.name).join(", ")})`, f.kham);
+  if (!target || !target.trim()) return;
+  f.kham = target.trim();
+  if (isFirebaseOn && db && currentUser && !id.startsWith("f_")) {
+    try { await db.collection("kp_files").doc(id).update({ kham: f.kham }); } catch (e) {}
+  }
+  persistLocalVault();
+  renderEnvelopes();
+  renderFiles();
+}
+
+async function deleteFileItem(id) {
+  if (!confirm("Delete this file?")) return;
+  if (isFirebaseOn && db && currentUser && !id.startsWith("f_")) {
+    try { await db.collection("kp_files").doc(id).delete(); } catch (e) {}
+  }
+  fileList = fileList.filter(f => f.id !== id);
+  persistLocalVault();
+  renderEnvelopes();
+  renderFiles();
+  checkExpiringDocuments();
+}
+
+// Backup & Restore
+function exportFullBackup() {
+  const payload = {
+    app: "KagojPotro",
+    exportedAt: new Date().toISOString(),
+    khams: khamList,
+    files: fileList,
+    notes: noteList
+  };
+  const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `KagojPotro_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+}
+
+function importFullBackup(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.khams) khamList = data.khams;
+      if (data.files) fileList = data.files;
+      if (data.notes) noteList = data.notes;
+      persistLocalVault();
+      refreshKhamSelectors();
+      renderEnvelopes();
+      renderFiles();
+      renderNotes();
+      checkExpiringDocuments();
+      alert("Backup restored successfully!");
+    } catch (err) {
+      alert("Invalid backup file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ================= NOTES =================
+async function saveNoteItem() {
+  const title = document.getElementById("noteTitle").value.trim();
+  const body = document.getElementById("noteBody").value.trim();
+  if (!title || !body) { alert("Enter title and note."); return; }
+  const nObj = { uid: uidKey(), title, body, createdAt: Date.now() };
+  if (isFirebaseOn && db && currentUser) {
+    try {
+      await db.collection("kp_notes").add(nObj);
+      await loadAllVaultData();
+    } catch (e) {
+      nObj.id = "n_" + Date.now();
+      noteList.unshift(nObj);
+      persistLocalVault();
+      renderNotes();
+    }
+  } else {
+    nObj.id = "n_" + Date.now();
+    noteList.unshift(nObj);
+    persistLocalVault();
+    renderNotes();
+  }
+  document.getElementById("noteTitle").value = "";
+  document.getElementById("noteBody").value = "";
+}
+
+function renderNotes() {
+  const grid = document.getElementById("notesGrid");
+  if (!noteList.length) {
+    grid.innerHTML = `<div class="panel" style="grid-column:1/-1; text-align:center; color:var(--text-muted);">No notes saved yet.</div>`;
+    return;
+  }
+  grid.innerHTML = noteList.map(n => `<div class="file-card" style="padding:16px;">
+    <div>
+      <h4 style="color:var(--accent); margin-bottom:8px;">${esc(n.title)}</h4>
+      <p style="font-size:0.86rem; white-space:pre-wrap; margin-bottom:12px;">${esc(n.body)}</p>
+    </div>
+    <div class="file-actions">
+      <button class="btn" onclick="copyTextValue('${escJs(n.body)}')"><i class="fa-regular fa-copy"></i> Copy</button>
+      <button class="btn btn-danger" onclick="deleteNoteItem('${n.id}')"><i class="fa-solid fa-trash"></i></button>
+    </div>
+  </div>`).join("");
+}
+
+async function deleteNoteItem(id) {
+  if (!confirm("Delete note?")) return;
+  if (isFirebaseOn && db && currentUser && !id.startsWith("n_")) {
+    try { await db.collection("kp_notes").doc(id).delete(); } catch (e) {}
+  }
+  noteList = noteList.filter(n => n.id !== id);
+  persistLocalVault();
+  renderNotes();
+}
+
+// ================= 2s ATS CV / RESUME MAKER =================
+function initCvBuilder() {
+  const saved = JSON.parse(localStorage.getItem("kp_cv_draft") || "null");
+  if (saved) {
+    document.getElementById("cvTemplateStyle").value = saved.templateStyle || "cv-style-pro-exec";
+    document.getElementById("cvAccentColor").value = saved.accent || "#1e3a8a";
+    document.getElementById("cvHeadline").value = saved.headline || "";
+    document.getElementById("cvName").value = saved.name || "";
+    document.getElementById("cvPhone").value = saved.phone || "";
+    document.getElementById("cvEmail").value = saved.email || "";
+    document.getElementById("cvAddress").value = saved.address || "";
+    document.getElementById("cvDob").value = saved.dob || "";
+    document.getElementById("cvNat").value = saved.nat || "";
+    document.getElementById("cvSummary").value = saved.summary || "";
+    document.getElementById("cvCerts").value = saved.certs || "";
+    document.getElementById("cvHobbies").value = saved.hobbies || "";
+    document.getElementById("cvDeclaration").value = saved.declaration || "";
+    document.getElementById("cvPlaceDate").value = saved.placeDate || "";
+    cvPhotoData = saved.photo || "";
+    cvSignData = saved.sign || "";
+    cvLinks = saved.links || [{ label: "LinkedIn / Portfolio", url: "" }];
+    cvEdus = saved.edus || [{ degree: "", institute: "", year: "", score: "" }];
+    cvExps = saved.exps || [{ role: "", company: "", duration: "", desc: "" }];
+    if (Array.isArray(saved.skills)) cvSkills = saved.skills;
+    if (Array.isArray(saved.langs)) cvLangs = saved.langs;
+    cvRefs = saved.refs || [];
+  }
+  renderCvDynamicInputs();
+  renderCvPreview();
+}
+
+function handleCvTemplateChange() {
+  const style = document.getElementById("cvTemplateStyle").value;
+  if (style === "cv-style-classic-bw") {
+    document.getElementById("cvAccentColor").value = "#000000";
+  }
+  renderCvPreview();
+}
+
+function addCvRow(type) {
+  if (type === "links") cvLinks.push({ label: "", url: "" });
+  else if (type === "edu") cvEdus.push({ degree: "", institute: "", year: "", score: "" });
+  else if (type === "exp") cvExps.push({ role: "", company: "", duration: "", desc: "" });
+  else if (type === "skills") cvSkills.push({ name: "", level: "50% (Intermediate)", pct: 50 });
+  else if (type === "langs") {
+    if (cvLangs.length >= 6) {
+      alert("Maximum 6 languages can be added in the resume.");
+      return;
+    }
+    cvLangs.push({ name: "Hindi", proficiency: "Fluent" });
+  }
+  else if (type === "ref") cvRefs.push({ name: "", designation: "", contact: "" });
+  renderCvDynamicInputs();
+  renderCvPreview();
+}
+
+function removeCvRow(type, idx) {
+  if (type === "links") cvLinks.splice(idx, 1);
+  else if (type === "edu") cvEdus.splice(idx, 1);
+  else if (type === "exp") cvExps.splice(idx, 1);
+  else if (type === "skills") cvSkills.splice(idx, 1);
+  else if (type === "langs") cvLangs.splice(idx, 1);
+  else if (type === "ref") cvRefs.splice(idx, 1);
+  renderCvDynamicInputs();
+  renderCvPreview();
+}
+
+function updateSkillLevel(idx, pctVal) {
+  const pct = parseInt(pctVal, 10) || 50;
+  const found = SKILL_LEVEL_OPTIONS.find(o => o.pct === pct);
+  cvSkills[idx].pct = pct;
+  cvSkills[idx].level = found ? found.label : pct + "%";
+  renderCvPreview();
+}
+
+function renderCvDynamicInputs() {
+  document.getElementById("cvLinksList").innerHTML = cvLinks.map((item, i) => `
+    <div class="grid-2" style="margin-bottom:8px;">
+      <input type="text" class="field" placeholder="Label (e.g. GitHub)" value="${esc(item.label)}" oninput="cvLinks[${i}].label=this.value; renderCvPreview();">
+      <div style="display:flex; gap:6px;">
+        <input type="text" class="field" placeholder="https://..." value="${esc(item.url)}" oninput="cvLinks[${i}].url=this.value; renderCvPreview();">
+        <button class="btn btn-danger btn-sm" onclick="removeCvRow('links', ${i})">&times;</button>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("cvEduList").innerHTML = cvEdus.map((item, i) => `
+    <div class="cv-block-card">
+      <div class="grid-2">
+        <input type="text" class="field" placeholder="Degree / Exam (e.g. B.Tech / HS / Madhyamik)" value="${esc(item.degree)}" oninput="cvEdus[${i}].degree=this.value; renderCvPreview();">
+        <input type="text" class="field" placeholder="Board / University / Institute" value="${esc(item.institute)}" oninput="cvEdus[${i}].institute=this.value; renderCvPreview();">
+      </div>
+      <div class="grid-2" style="margin-top:8px;">
+        <input type="text" class="field" placeholder="Passing Year (e.g. 2024)" value="${esc(item.year)}" oninput="cvEdus[${i}].year=this.value; renderCvPreview();">
+        <div style="display:flex; gap:6px;">
+          <input type="text" class="field" placeholder="Percentage / CGPA" value="${esc(item.score)}" oninput="cvEdus[${i}].score=this.value; renderCvPreview();">
+          <button class="btn btn-danger btn-sm" onclick="removeCvRow('edu', ${i})">&times;</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("cvExpList").innerHTML = cvExps.map((item, i) => `
+    <div class="cv-block-card">
+      <div class="grid-3">
+        <input type="text" class="field" placeholder="Job Role / Project Title" value="${esc(item.role)}" oninput="cvExps[${i}].role=this.value; renderCvPreview();">
+        <input type="text" class="field" placeholder="Company / Organization" value="${esc(item.company)}" oninput="cvExps[${i}].company=this.value; renderCvPreview();">
+        <div style="display:flex; gap:6px;">
+          <input type="text" class="field" placeholder="Duration (e.g. 2024–2026)" value="${esc(item.duration)}" oninput="cvExps[${i}].duration=this.value; renderCvPreview();">
+          <button class="btn btn-danger btn-sm" onclick="removeCvRow('exp', ${i})">&times;</button>
+        </div>
+      </div>
+      <textarea rows="2" style="margin-top:8px;" placeholder="Key responsibilities & achievements..." oninput="cvExps[${i}].desc=this.value; renderCvPreview();">${esc(item.desc)}</textarea>
+    </div>
+  `).join("");
+
+  document.getElementById("cvSkillsList").innerHTML = cvSkills.map((item, i) => `
+    <div class="grid-2" style="margin-bottom:8px;">
+      <input type="text" class="field" placeholder="Skill name (e.g. Tally, JavaScript, Typing)" value="${esc(item.name)}" oninput="cvSkills[${i}].name=this.value; renderCvPreview();">
+      <div style="display:flex; gap:6px;">
+        <select class="field" style="flex:1;" onchange="updateSkillLevel(${i}, this.value)">
+          ${SKILL_LEVEL_OPTIONS.map(opt => `<option value="${opt.pct}" ${item.pct === opt.pct ? "selected" : ""}>${opt.label}</option>`).join("")}
+        </select>
+        <button class="btn btn-danger btn-sm" onclick="removeCvRow('skills', ${i})">&times;</button>
+      </div>
+    </div>
+  `).join("");
+
+  const addLangBtn = document.getElementById("addCvLangBtn");
+  if (addLangBtn) {
+    addLangBtn.disabled = cvLangs.length >= 6;
+    addLangBtn.style.opacity = cvLangs.length >= 6 ? "0.5" : "1";
+  }
+
+  document.getElementById("cvLangsList").innerHTML = cvLangs.slice(0, 6).map((item, i) => `
+    <div class="grid-2" style="margin-bottom:8px;">
+      <select class="field" onchange="cvLangs[${i}].name=this.value; renderCvPreview();">
+        ${LANGUAGE_CHOICES.map(l => `<option value="${l}" ${item.name === l ? "selected" : ""}>${l}</option>`).join("")}
+      </select>
+      <div style="display:flex; gap:6px;">
+        <select class="field" style="flex:1;" onchange="cvLangs[${i}].proficiency=this.value; renderCvPreview();">
+          ${LANGUAGE_PROFICIENCY.map(p => `<option value="${p}" ${item.proficiency === p ? "selected" : ""}>${p}</option>`).join("")}
+        </select>
+        <button class="btn btn-danger btn-sm" onclick="removeCvRow('langs', ${i})">&times;</button>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("cvRefList").innerHTML = cvRefs.map((item, i) => `
+    <div class="cv-block-card">
+      <div class="grid-3">
+        <input type="text" class="field" placeholder="Reference Name" value="${esc(item.name)}" oninput="cvRefs[${i}].name=this.value; renderCvPreview();">
+        <input type="text" class="field" placeholder="Designation & Company" value="${esc(item.designation)}" oninput="cvRefs[${i}].designation=this.value; renderCvPreview();">
+        <div style="display:flex; gap:6px;">
+          <input type="text" class="field" placeholder="Phone / Email" value="${esc(item.contact)}" oninput="cvRefs[${i}].contact=this.value; renderCvPreview();">
+          <button class="btn btn-danger btn-sm" onclick="removeCvRow('ref', ${i})">&times;</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function handleCvImage(input, kind) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    const compressed = await compressDataUrl(e.target.result, 500, 0.85);
+    if (kind === "photo") cvPhotoData = compressed;
+    else cvSignData = compressed;
+    renderCvPreview();
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function clearCvImage(kind) {
+  if (kind === "photo") { cvPhotoData = ""; document.getElementById("cvPhotoInput").value = ""; }
+  else { cvSignData = ""; document.getElementById("cvSignInput").value = ""; }
+  renderCvPreview();
+}
+
+function renderCvPreview() {
+  const templateStyle = document.getElementById("cvTemplateStyle").value || "cv-style-pro-exec";
+  const accent = templateStyle === "cv-style-classic-bw" ? "#000000" : (document.getElementById("cvAccentColor").value || "#1e3a8a");
+  const name = document.getElementById("cvName").value.trim() || "YOUR FULL NAME";
+  const headline = document.getElementById("cvHeadline").value.trim();
+  const phone = document.getElementById("cvPhone").value.trim();
+  const email = document.getElementById("cvEmail").value.trim();
+  const address = document.getElementById("cvAddress").value.trim();
+  const dob = document.getElementById("cvDob").value.trim();
+  const nat = document.getElementById("cvNat").value.trim();
+  const summary = document.getElementById("cvSummary").value.trim();
+  const certs = document.getElementById("cvCerts").value.trim();
+  const hobbies = document.getElementById("cvHobbies").value.trim();
+  const declaration = document.getElementById("cvDeclaration").value.trim();
+  const placeDate = document.getElementById("cvPlaceDate").value.trim();
+
+  const sheet = document.getElementById("atsResumeSheet");
+  sheet.className = templateStyle;
+  sheet.style.setProperty("--cv-accent", accent);
+
+  const validLinks = cvLinks.filter(l => l.url.trim());
+  const validEdus = cvEdus.filter(e => e.degree.trim() || e.institute.trim());
+  const validExps = cvExps.filter(x => x.role.trim() || x.company.trim());
+  const validSkills = cvSkills.filter(s => s.name.trim());
+  const validLangs = cvLangs.filter(l => l.name.trim()).slice(0, 6);
+  const validRefs = cvRefs.filter(r => r.name.trim());
+
+  sheet.innerHTML = `
+    <div class="cv-header">
+      <div style="flex:1;">
+        <div class="cv-name">${esc(name)}</div>
+        ${headline ? `<div class="cv-role">${esc(headline)}</div>` : ""}
+        <div class="cv-contact-row">
+          ${phone ? `<span><strong>Phone:</strong> ${esc(phone)}</span>` : ""}
+          ${email ? `<span><strong>Email:</strong> ${esc(email)}</span>` : ""}
+          ${address ? `<span><strong>Address:</strong> ${esc(address)}</span>` : ""}
+          ${validLinks.map(l => `<span><strong>${esc(l.label || "Link")}:</strong> ${esc(l.url)}</span>`).join("")}
+        </div>
+      </div>
+      ${cvPhotoData ? `<div class="cv-photo-box"><img src="${cvPhotoData}" alt="Candidate Photo"></div>` : ""}
+    </div>
+
+    ${summary ? `<div class="cv-sec">
+      <div class="cv-sec-title">Professional Summary</div>
+      <div class="cv-item-desc">${esc(summary)}</div>
+    </div>` : ""}
+
+    ${validExps.length ? `<div class="cv-sec">
+      <div class="cv-sec-title">Experience & Projects</div>
+      ${validExps.map(x => `<div class="cv-item">
+        <div class="cv-item-head">
+          <span>${esc(x.role)}</span>
+          <span>${esc(x.duration)}</span>
+        </div>
+        ${x.company ? `<div class="cv-item-sub"><span>${esc(x.company)}</span></div>` : ""}
+        ${x.desc ? `<div class="cv-item-desc">${esc(x.desc)}</div>` : ""}
+      </div>`).join("")}
+    </div>` : ""}
+
+    ${validEdus.length ? `<div class="cv-sec">
+      <div class="cv-sec-title">Academic Qualifications</div>
+      ${validEdus.map(e => `<div class="cv-item">
+        <div class="cv-item-head">
+          <span>${esc(e.degree)}</span>
+          <span>${esc(e.year)}</span>
+        </div>
+        <div class="cv-item-sub">
+          <span>${esc(e.institute)}</span>
+          <span>${e.score ? "Score: " + esc(e.score) : ""}</span>
+        </div>
+      </div>`).join("")}
+    </div>` : ""}
+
+    ${validSkills.length ? `<div class="cv-sec">
+      <div class="cv-sec-title">Core Skills & Proficiency</div>
+      <div class="cv-skills-bar-grid">
+        ${validSkills.map(s => `<div class="cv-skill-bar-item">
+          <div class="cv-skill-bar-top">
+            <span>${esc(s.name)}</span>
+            <span class="cv-skill-bar-level">${esc(s.level)}</span>
+          </div>
+          <div class="cv-skill-track">
+            <div class="cv-skill-fill" style="width:${Math.min(100, Math.max(5, s.pct))}%;"></div>
+          </div>
+        </div>`).join("")}
+      </div>
+    </div>` : ""}
+
+    ${validLangs.length ? `<div class="cv-sec">
+      <div class="cv-sec-title">Languages Known</div>
+      <div class="cv-lang-grid">
+        ${validLangs.map(l => `<div class="cv-lang-card">
+          <strong>${esc(l.name)}</strong>
+          <span style="color:#4b5563; font-size:8pt;">${esc(l.proficiency)}</span>
+        </div>`).join("")}
+      </div>
+    </div>` : ""}
+
+    ${certs ? `<div class="cv-sec">
+      <div class="cv-sec-title">Certifications & Achievements</div>
+      <div class="cv-item-desc">${esc(certs)}</div>
+    </div>` : ""}
+
+    ${(dob || nat || hobbies) ? `<div class="cv-sec">
+      <div class="cv-sec-title">Personal Profile & Hobbies</div>
+      <div class="cv-contact-row" style="margin-top:2px;">
+        ${dob ? `<span><strong>Date of Birth:</strong> ${esc(dob)}</span>` : ""}
+        ${nat ? `<span><strong>Nationality / Gender:</strong> ${esc(nat)}</span>` : ""}
+        ${hobbies ? `<span><strong>Hobbies:</strong> ${esc(hobbies)}</span>` : ""}
+      </div>
+    </div>` : ""}
+
+    ${validRefs.length ? `<div class="cv-sec">
+      <div class="cv-sec-title">References</div>
+      ${validRefs.map(r => `<div class="cv-item">
+        <div class="cv-item-head"><span>${esc(r.name)}</span><span>${esc(r.contact)}</span></div>
+        <div class="cv-item-sub"><span>${esc(r.designation)}</span></div>
+      </div>`).join("")}
+    </div>` : ""}
+
+    ${declaration ? `<div class="cv-sec" style="margin-top:10px;">
+      <div class="cv-sec-title">Declaration</div>
+      <div class="cv-item-desc">${esc(declaration)}</div>
+    </div>` : ""}
+
+    <div class="cv-footer-sign">
+      <div>${esc(placeDate)}</div>
+      <div class="cv-sign-box">
+        ${cvSignData ? `<img src="${cvSignData}" alt="Signature">` : `<div style="height:28px;"></div>`}
+        <div class="cv-sign-line">Signature (${esc(name)})</div>
+      </div>
+    </div>
+  `;
+}
+
+function getCvStateObject() {
+  return {
+    templateStyle: document.getElementById("cvTemplateStyle").value,
+    accent: document.getElementById("cvAccentColor").value,
+    headline: document.getElementById("cvHeadline").value,
+    name: document.getElementById("cvName").value,
+    phone: document.getElementById("cvPhone").value,
+    email: document.getElementById("cvEmail").value,
+    address: document.getElementById("cvAddress").value,
+    dob: document.getElementById("cvDob").value,
+    nat: document.getElementById("cvNat").value,
+    summary: document.getElementById("cvSummary").value,
+    skills: cvSkills,
+    langs: cvLangs.slice(0, 6),
+    certs: document.getElementById("cvCerts").value,
+    hobbies: document.getElementById("cvHobbies").value,
+    declaration: document.getElementById("cvDeclaration").value,
+    placeDate: document.getElementById("cvPlaceDate").value,
+    photo: cvPhotoData,
+    sign: cvSignData,
+    links: cvLinks,
+    edus: cvEdus,
+    exps: cvExps,
+    refs: cvRefs
+  };
+}
+
+function saveCvDraft() {
+  localStorage.setItem("kp_cv_draft", JSON.stringify(getCvStateObject()));
+  alert("CV Draft saved!");
+}
+
+async function saveCvToKham() {
+  saveCvDraft();
+  const name = document.getElementById("cvName").value.trim() || "My_Resume";
+  const styles = document.querySelector("style").innerHTML;
+  const htmlDoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(name)} CV</title><style>${styles}</style></head><body style="background:#fff;">${document.getElementById("atsResumeSheet").outerHTML}</body></html>`;
+  const dataUrl = "data:text/html;base64," + btoa(unescape(encodeURIComponent(htmlDoc)));
+
+  const record = {
+    uid: uidKey(),
+    title: `${name} - ATS CV`,
+    kham: "Office / Work",
+    note: "Generated via 2s CV Maker",
+    expiryDate: "",
+    fileName: `${name.replace(/\s+/g, "_")}_CV.html`,
+    ext: "html",
+    mime: "text/html",
+    isImg: false,
+    dataUrl,
+    createdAt: Date.now()
+  };
+
+  if (isFirebaseOn && db && currentUser) {
+    try {
+      await db.collection("kp_files").add(record);
+      await loadAllVaultData();
+    } catch (e) {
+      record.id = "f_" + Date.now();
+      fileList.unshift(record);
+      persistLocalVault();
+      renderEnvelopes();
+      renderFiles();
+    }
+  } else {
+    record.id = "f_" + Date.now();
+    fileList.unshift(record);
+    persistLocalVault();
+    renderEnvelopes();
+    renderFiles();
+  }
+  alert("Resume saved inside 'Office / Work' Kham!");
+}
+
+function printAtsResume() {
+  document.body.classList.remove("print-passport");
+  document.body.classList.add("print-cv");
+  window.print();
+}
+
+// ================= PASSPORT PHOTO STUDIO =================
+function handlePassportSource(input) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    ppImgObj = await loadImg(e.target.result);
+    renderPassportSheet();
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+async function removeBgOneClick(target) {
+  const sourceImg = target === "passport" ? ppImgObj : studioBaseImg;
+  if (!sourceImg) { alert("Upload a photo first."); return; }
+
+  const c = document.createElement("canvas");
+  c.width = sourceImg.width;
+  c.height = sourceImg.height;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(sourceImg, 0, 0);
+
+  const imgData = ctx.getImageData(0, 0, c.width, c.height);
+  const data = imgData.data;
+  const bgR = data[0], bgG = data[1], bgB = data[2];
+  const threshold = 58;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const dist = Math.hypot(data[i] - bgR, data[i + 1] - bgG, data[i + 2] - bgB);
+    if (dist < threshold) data[i + 3] = 0;
+    else if (dist < threshold + 22) data[i + 3] = Math.round(((dist - threshold) / 22) * 255);
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  const transparentImg = await loadImg(c.toDataURL("image/png"));
+  if (target === "passport") { ppImgObj = transparentImg; renderPassportSheet(); }
+  else { studioBaseImg = transparentImg; runStudioProcess(); }
+}
+
+function renderPassportSheet() {
+  if (!ppImgObj) return;
+  let qty = parseInt(document.getElementById("ppQty").value, 10) || 8;
+  if (qty < 2) { qty = 2; document.getElementById("ppQty").value = 2; }
+  if (qty > 50) { qty = 50; document.getElementById("ppQty").value = 50; }
+
+  const preset = document.getElementById("ppSizePreset").value;
+  const dims = {
+    passport: [413, 531, 5],
+    stamp: [236, 295, 8],
+    visa: [590, 590, 3]
+  }[preset] || [413, 531, 5];
+
+  const [pw, ph, cols] = dims;
+  const paper = document.getElementById("ppPaperSize").value;
+  const borderMode = document.getElementById("ppBorderMode").value;
+  const borderColor = document.getElementById("ppBorderColor").value;
+  const bgColor = document.getElementById("ppBgColor").value || "#ffffff";
+  const bright = document.getElementById("ppBright").value || 100;
+  const contrast = document.getElementById("ppContrast").value || 100;
+
+  const gap = 24, margin = 48;
+  const rows = Math.ceil(qty / cols);
+  const paperHeights = { A4: 3508, Letter: 3300, Legal: 4200 };
+  const sheetW = Math.max(2480, margin * 2 + cols * pw + (cols - 1) * gap);
+  const sheetH = Math.max(paperHeights[paper] || 3508, margin * 2 + rows * ph + (rows - 1) * gap);
+
+  const singleCanvas = document.createElement("canvas");
+  singleCanvas.width = pw;
+  singleCanvas.height = ph;
+  const sCtx = singleCanvas.getContext("2d");
+  sCtx.fillStyle = bgColor;
+  sCtx.fillRect(0, 0, pw, ph);
+
+  const targetRatio = pw / ph;
+  const srcRatio = ppImgObj.width / ppImgObj.height;
+  let sx = 0, sy = 0, sw = ppImgObj.width, sh = ppImgObj.height;
+  if (srcRatio > targetRatio) { sw = ppImgObj.height * targetRatio; sx = (ppImgObj.width - sw) / 2; }
+  else { sh = ppImgObj.width / targetRatio; sy = (ppImgObj.height - sh) / 2; }
+
+  sCtx.filter = `brightness(${bright}%) contrast(${contrast}%)`;
+  sCtx.drawImage(ppImgObj, sx, sy, sw, sh, 0, 0, pw, ph);
+
+  const sheetCanvas = document.createElement("canvas");
+  sheetCanvas.width = sheetW;
+  sheetCanvas.height = sheetH;
+  const ctx = sheetCanvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, sheetW, sheetH);
+
+  for (let i = 0; i < qty; i++) {
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    const x = margin + c * (pw + gap);
+    const y = margin + r * (ph + gap);
+    ctx.drawImage(singleCanvas, x, y, pw, ph);
+    if (borderMode === "bordered") {
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(x + 3, y + 3, pw - 6, ph - 6);
+    }
+  }
+
+  ppSheetUrl = sheetCanvas.toDataURL("image/jpeg", 0.95);
+  document.getElementById("printableSheetArea").innerHTML = `
+    <div style="font-size:0.82rem; color:var(--accent); font-weight:700; margin-bottom:8px;">
+      ${qty} Photos Ready • ${paper}
+    </div>
+    <img src="${ppSheetUrl}" alt="Passport Print Sheet">
+  `;
+  document.getElementById("ppDlBtn").style.display = "inline-flex";
+  document.getElementById("ppPdfBtn").style.display = "inline-flex";
+  document.getElementById("ppPrintBtn").style.display = "inline-flex";
+}
+
+function downloadPassportJPG() {
+  if (!ppSheetUrl) return;
+  const a = document.createElement("a");
+  a.href = ppSheetUrl;
+  a.download = "KagojPotro_Passport_Sheet.jpg";
+  a.click();
+}
+
+function downloadPassportPDF() {
+  if (!ppSheetUrl) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF("p", "mm", "a4");
+  doc.addImage(ppSheetUrl, "JPEG", 0, 0, 210, 297);
+  doc.save("KagojPotro_Passport_Sheet.pdf");
+}
+
+function printPassportSheet() {
+  if (!ppSheetUrl) return;
+  document.body.classList.remove("print-cv");
+  document.body.classList.add("print-passport");
+  window.print();
+}
+
+// ================= PDF, MULTI-LANG OCR, SCANNER & TARGET KB =================
+function openSubTool(tool) {
+  const panel = document.getElementById("subToolPanel");
+  panel.style.display = "block";
+  panel.scrollIntoView({ behavior: "smooth" });
+
+  if (tool === "img2pdf") {
+    panel.innerHTML = `
+      <h3 style="margin-bottom:10px;"><i class="fa-solid fa-file-pdf" style="color:#ef4444;"></i> Images to PDF</h3>
+      <input type="file" id="toolPdfImgs" accept="image/*" multiple class="field" style="margin-bottom:12px;">
+      <button class="btn btn-primary" onclick="makePdfFromImages()"><i class="fa-solid fa-download"></i> Generate PDF</button>
+    `;
+  } else if (tool === "txt2pdf") {
+    panel.innerHTML = `
+      <h3 style="margin-bottom:10px;"><i class="fa-solid fa-file-lines" style="color:#10b981;"></i> Text to PDF</h3>
+      <div class="form-group"><input type="text" id="toolPdfTitle" class="field" placeholder="PDF Heading (optional)"></div>
+      <div class="form-group"><textarea id="toolPdfText" rows="6" placeholder="Write or paste text here..."></textarea></div>
+      <button class="btn btn-accent" onclick="makePdfFromText()"><i class="fa-solid fa-download"></i> Download PDF</button>
+    `;
+  } else if (tool === "img2txt") {
+    panel.innerHTML = `
+      <h3 style="margin-bottom:10px;"><i class="fa-solid fa-font" style="color:#f59e0b;"></i> Multi-Language OCR (English / Bengali / Hindi)</h3>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <input type="file" id="toolOcrFile" accept="image/*" class="field">
+        <select id="toolOcrLang" class="field">
+          <option value="eng">English</option>
+          <option value="ben">Bengali (বাংলা)</option>
+          <option value="hin">Hindi (हिन्दी)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="extractTextFromImg()"><i class="fa-solid fa-wand-magic-sparkles"></i> Extract Text</button>
+      <div id="toolOcrMsg" style="margin-top:10px; font-size:0.84rem; color:var(--warning);"></div>
+      <textarea id="toolOcrOut" rows="6" style="margin-top:10px;" placeholder="Extracted text appears here..."></textarea>
+      <button class="btn" style="margin-top:8px;" onclick="copyTextValue(document.getElementById('toolOcrOut').value)"><i class="fa-regular fa-copy"></i> Copy Text</button>
+    `;
+  } else if (tool === "bgStudio") {
+    panel.innerHTML = `
+      <h3 style="margin-bottom:10px;"><i class="fa-solid fa-wand-magic" style="color:#8b5cf6;"></i> Document Scanner, BG Remove, Resize & Target KB</h3>
+      <div class="form-group">
+        <label>Upload Photo / Scanned Document</label>
+        <input type="file" id="stFile" accept="image/*" class="field" onchange="loadStudioImg(this)">
+      </div>
+      <div class="grid-4">
+        <div class="form-group"><label>Width (px)</label><input type="number" id="stW" class="field"></div>
+        <div class="form-group"><label>Height (px)</label><input type="number" id="stH" class="field"></div>
+        <div class="form-group"><label>Target Max KB (Optional)</label><input type="number" id="stTargetKb" class="field" placeholder="e.g. 50"></div>
+        <div class="form-group">
+          <label>Scanner / Enhance Filter</label>
+          <select id="stEnhance" class="field">
+            <option value="none">Normal</option>
+            <option value="scanner">Clean B&W Document Scan</option>
+            <option value="doc">Color Document Sharp</option>
+            <option value="vivid">Vivid Photo Boost</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Background Fill Color</label>
+          <input type="color" id="stBgColor" value="#ffffff" style="width:100%; height:38px; border:none; border-radius:8px;">
+        </div>
+        <div class="form-group">
+          <label>One-Click BG Remove</label>
+          <button class="btn" style="width:100%; justify-content:center;" onclick="removeBgOneClick('studio')"><i class="fa-solid fa-eraser"></i> Remove BG</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="runStudioProcess()"><i class="fa-solid fa-check"></i> Process Image</button>
+        <button class="btn btn-accent" id="stDlBtn" style="display:none;" onclick="downloadStudioImg()"><i class="fa-solid fa-download"></i> Download JPG</button>
+      </div>
+      <div class="preview-area" id="stPreview"></div>
+    `;
+  }
+}
+
+async function makePdfFromImages() {
+  const files = document.getElementById("toolPdfImgs").files;
+  if (!files.length) { alert("Select images."); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  for (let i = 0; i < files.length; i++) {
+    const url = await readFileUrl(files[i]);
+    const img = await loadImg(url);
+    if (i > 0) doc.addPage();
+    const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
+    const ratio = Math.min((pw - 20) / img.width, (ph - 20) / img.height);
+    const w = img.width * ratio, h = img.height * ratio;
+    doc.addImage(url, "JPEG", (pw - w) / 2, 10, w, h);
+  }
+  doc.save("KagojPotro_Images.pdf");
+}
+
+function makePdfFromText() {
+  const title = document.getElementById("toolPdfTitle").value.trim();
+  const txt = document.getElementById("toolPdfText").value.trim();
+  if (!txt) { alert("Enter text first."); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  let y = 20;
+  if (title) { doc.setFontSize(16); doc.text(title, 15, y); y += 12; }
+  doc.setFontSize(11);
+  doc.text(doc.splitTextToSize(txt, 180), 15, y);
+  doc.save((title || "KagojPotro_Text") + ".pdf");
+}
+
+async function extractTextFromImg() {
+  const f = document.getElementById("toolOcrFile").files[0];
+  const lang = document.getElementById("toolOcrLang").value || "eng";
+  if (!f) { alert("Select an image."); return; }
+  const msg = document.getElementById("toolOcrMsg");
+  msg.textContent = "Recognizing text (" + lang.toUpperCase() + ")...";
+  try {
+    const worker = await Tesseract.createWorker(lang);
+    const res = await worker.recognize(f);
+    document.getElementById("toolOcrOut").value = res.data.text;
+    await worker.terminate();
+    msg.textContent = "Extraction complete!";
+  } catch (e) { msg.textContent = "OCR error: " + e.message; }
+}
+
+async function loadStudioImg(input) {
+  if (!input.files[0]) return;
+  const url = await readFileUrl(input.files[0]);
+  studioBaseImg = await loadImg(url);
+  document.getElementById("stW").value = studioBaseImg.width;
+  document.getElementById("stH").value = studioBaseImg.height;
+  runStudioProcess();
+}
+
+function runStudioProcess() {
+  if (!studioBaseImg) { alert("Upload an image first."); return; }
+  const w = parseInt(document.getElementById("stW").value, 10) || studioBaseImg.width;
+  const h = parseInt(document.getElementById("stH").value, 10) || studioBaseImg.height;
+  const targetKb = parseInt(document.getElementById("stTargetKb").value, 10) || 0;
+  const enh = document.getElementById("stEnhance").value;
+  const bgCol = document.getElementById("stBgColor").value;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = bgCol;
+  ctx.fillRect(0, 0, w, h);
+
+  if (enh === "scanner") ctx.filter = "grayscale(100%) contrast(175%) brightness(115%)";
+  else if (enh === "doc") ctx.filter = "contrast(135%) brightness(108%)";
+  else if (enh === "vivid") ctx.filter = "contrast(114%) brightness(106%) saturate(125%)";
+
+  ctx.drawImage(studioBaseImg, 0, 0, w, h);
+
+  let q = 0.88;
+  studioProcessedUrl = canvas.toDataURL("image/jpeg", q);
+  if (targetKb > 0) {
+    while (q > 0.12 && Math.round((studioProcessedUrl.length * 3 / 4) / 1024) > targetKb) {
+      q -= 0.06;
+      studioProcessedUrl = canvas.toDataURL("image/jpeg", q);
+    }
+  }
+
+  const approxKB = Math.round((studioProcessedUrl.length * 3 / 4) / 1024);
+  document.getElementById("stPreview").innerHTML = `
+    <p style="font-size:0.84rem; color:var(--accent); margin-bottom:8px;">
+      Size: <strong>${w}×${h} px</strong> • Final File Size: <strong>~${approxKB} KB</strong>
+    </p>
+    <img src="${studioProcessedUrl}" alt="Processed Preview">
+  `;
+  document.getElementById("stDlBtn").style.display = "inline-flex";
+}
+
+function downloadStudioImg() {
+  if (!studioProcessedUrl) return;
+  const a = document.createElement("a");
+  a.href = studioProcessedUrl;
+  a.download = "KagojPotro_Studio.jpg";
+  a.click();
+}
+
+// ================= HELPERS =================
+function compressDataUrl(dataUrl, maxW, quality) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL("image/jpeg", quality));
+    };
+    img.src = dataUrl;
+  });
+}
+
+function readFileUrl(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.readAsDataURL(file);
+  });
+}
+
+function loadImg(src) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.src = src;
+  });
+}
+
+function copyTextValue(val) {
+  navigator.clipboard.writeText(val || "");
+  alert("Copied!");
+}
+
+function esc(str) {
+  return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function escJs(str) {
+  return String(str || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '&quot;')
+    .replace(/\n/g, " ")
+    .replace(/\r/g, "");
+}
+</script>
+</body>
+</html>
