@@ -891,10 +891,39 @@ footer {
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .brand-name { font-size: 1.05rem; }
   .btn span.hide-sm { display: none; }
+  /* Mobile resume preview: fit the complete page to the phone viewport. */
+  .cv-layout{grid-template-columns:minmax(0,1fr);gap:14px;width:100%;min-width:0}
+  .cv-layout>.panel,.cv-layout>div{min-width:0;width:100%}
+  .cv-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+  .cv-layout>div:last-child{min-width:0;width:100%;max-width:100%;}
+  .cv-paper-wrapper{width:100%;max-width:100%;min-width:0;padding:7px;border-radius:10px;overflow:hidden;box-sizing:border-box}
+  #atsResumeSheet{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:0;height:auto;margin:0;padding:18px 14px;box-shadow:0 5px 18px rgba(0,0,0,.16);overflow:hidden;overflow-wrap:anywhere;word-break:normal}
+  #atsResumeSheet *{max-width:100%;box-sizing:border-box}
+  #atsResumeSheet .cv-header{gap:10px;flex-wrap:wrap}
+  #atsResumeSheet .cv-header>div:first-child{min-width:0;flex:1 1 180px}
+  #atsResumeSheet .cv-name{font-size:20pt;overflow-wrap:anywhere}
+  #atsResumeSheet .cv-contact-row{gap:5px 10px;font-size:8.5pt}
+  #atsResumeSheet .cv-photo-box{width:72px;height:88px}
+  #atsResumeSheet .cv-item-head,#atsResumeSheet .cv-item-sub{gap:5px;flex-wrap:wrap;overflow-wrap:anywhere}
+  #atsResumeSheet .cv-footer-sign{gap:16px;flex-wrap:wrap}
+  #atsResumeSheet .cv-sign-box{min-width:110px;max-width:100%}
+  #atsResumeSheet img{max-width:100%;height:auto}
 }
+
+/* Professional in-app feedback alerts */
+#appAlertHost{position:fixed;top:18px;right:18px;z-index:10050;width:min(420px,calc(100vw - 28px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.app-alert{pointer-events:auto;display:grid;grid-template-columns:38px 1fr 28px;gap:10px;align-items:start;padding:14px 14px 13px;border:1px solid rgba(255,255,255,.14);border-radius:15px;background:#111c2e;color:#f8fafc;box-shadow:0 18px 48px rgba(0,0,0,.38);animation:kpAlertIn .22s ease-out}
+.app-alert.success{border-left:4px solid #10b981}.app-alert.error{border-left:4px solid #ef4444}.app-alert.info{border-left:4px solid #3b82f6}.app-alert.warning{border-left:4px solid #f59e0b}
+.app-alert-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:1rem}
+.app-alert.success .app-alert-icon{color:#34d399}.app-alert.error .app-alert-icon{color:#f87171}.app-alert.info .app-alert-icon{color:#60a5fa}.app-alert.warning .app-alert-icon{color:#fbbf24}
+.app-alert-title{font-size:.9rem;font-weight:800;margin:1px 0 4px}.app-alert-message{font-size:.78rem;line-height:1.55;color:#cbd5e1;overflow-wrap:anywhere}.app-alert-close{border:0;background:transparent;color:#94a3b8;font-size:1.1rem;cursor:pointer;padding:0 3px}
+@keyframes kpAlertIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:640px){#appAlertHost{top:10px;left:10px;right:10px;width:auto}.app-alert{padding:12px}}
+
 </style>
 </head>
 <body>
+<div id="appAlertHost" aria-live="polite" aria-atomic="false"></div>
 
 <!-- 3-Second Loading Screen -->
 <div id="loadingOverlay">
@@ -911,16 +940,19 @@ footer {
     <i class="fa-solid fa-user-shield" style="font-size:3rem; color:var(--danger); margin-bottom:12px;"></i>
     <h2>Restricted Vault Access</h2>
     <p style="color:var(--text-muted); font-size:0.86rem; margin:8px 0 16px;">
-      Enter your 4-digit Vault PIN or sign in with your account to unlock Kagoj Potro.
+      Enter the email of your signed-in Firebase account and its saved 4-digit Vault PIN.
     </p>
     <div class="form-group">
-      <input type="email" id="shieldEmail" class="field" placeholder="Account Email (optional)">
+      <input type="email" id="shieldEmail" class="field" placeholder="Firebase Account Email (required)" required autocomplete="email">
     </div>
     <div class="form-group">
-      <input type="password" id="shieldSecret" class="field" placeholder="4-digit PIN or Account Password">
+      <input type="password" id="shieldSecret" class="field" placeholder="4-digit Vault PIN" inputmode="numeric" maxlength="4" required>
     </div>
     <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="unlockVaultShield()">
       <i class="fa-solid fa-unlock"></i> Unlock Vault
+    </button>
+    <button class="btn" style="width:100%; justify-content:center; margin-top:8px;" onclick="openSignInForVault()">
+      <i class="fa-solid fa-right-to-bracket"></i> Sign in to Firebase first
     </button>
   </div>
 </div>
@@ -1456,13 +1488,22 @@ footer {
       </div>
     </div>
 
-    <!-- Global Vault PIN -->
+    <!-- Firebase Vault PIN: verify old PIN before changing it -->
     <div class="settings-card">
       <h4 style="margin-bottom:8px; font-size:0.9rem;"><i class="fa-solid fa-shield-halved" style="color:var(--danger);"></i> Vault Lock PIN</h4>
-      <div style="display:flex; gap:8px;">
-        <input type="password" id="vaultPinSet" class="field" maxlength="4" placeholder="4-digit PIN (empty = off)">
-        <button class="btn btn-primary" onclick="saveVaultPin()">Save PIN</button>
+      <p style="font-size:.78rem;color:var(--text-muted);margin-bottom:9px;">First time? Set a new 4-digit PIN. To change an existing PIN, enter your current PIN first.</p>
+      <div class="form-group"><input type="password" id="vaultOldPin" class="field" maxlength="4" placeholder="Old PIN (required when changing)" inputmode="numeric" autocomplete="current-password"></div>
+      <div class="grid-2">
+        <div class="form-group"><input type="password" id="vaultPinSet" class="field" maxlength="4" placeholder="New 4-digit PIN" inputmode="numeric" autocomplete="new-password"></div>
+        <div class="form-group"><input type="password" id="vaultPinConfirm" class="field" maxlength="4" placeholder="Confirm new PIN" inputmode="numeric" autocomplete="new-password"></div>
       </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="saveVaultPin()"><i class="fa-solid fa-floppy-disk"></i> Save / Change PIN</button>
+    </div>
+
+    <div class="settings-card">
+      <h4 style="margin-bottom:8px;font-size:.9rem;"><i class="fa-solid fa-user-group" style="color:var(--primary);"></i> Share with Friends</h4>
+      <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:10px;">Invite friends to open Kagoj Potro and create their own account.</p>
+      <button class="btn btn-accent" style="width:100%;justify-content:center;" onclick="shareAppWithFriends()"><i class="fa-solid fa-share-nodes"></i> Share Kagoj Potro</button>
     </div>
 
     <!-- Full JSON Backup & Restore -->
@@ -1486,7 +1527,7 @@ footer {
 <!-- Firebase SDK (Compat for smooth single-file & GitHub Pages execution) -->
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 
 <script>
 // ================= DIRECT FIREBASE CONFIGURATION (kagoj-potro) =================
@@ -1494,7 +1535,7 @@ const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCSFv5usFl1xEQjJS21yo67JoDzqkhdNgM",
   authDomain: "kagoj-potro.firebaseapp.com",
   projectId: "kagoj-potro",
-  storageBucket: "kagoj-potro.firebasestorage.app",
+  databaseURL: "https://kagoj-potro-default-rtdb.firebaseio.com",
   messagingSenderId: "362218471428",
   appId: "1:362218471428:web:20e75f7e26fc0e83b9b551",
   measurementId: "G-RV99F85XGX"
@@ -1713,12 +1754,13 @@ const THEMES = (() => {
 })();
 
 // ================= STATE =================
-let db = null, auth = null, isFirebaseOn = false;
+let db = null, auth = null, isFirebaseOn = false; // db is Firebase Realtime Database
 let currentUser = null;
 let appLang = localStorage.getItem("kp_lang") || "en";
 let colorMode = localStorage.getItem("kp_mode") || "dark";
 let activeThemeIdx = parseInt(localStorage.getItem("kp_theme_idx") || "0", 10);
 let khamList = [];
+let vaultLoadSeq = 0; // prevents older async reads from overwriting the latest signed-in user data
 let fileList = [];
 let noteList = [];
 let activeKham = "ALL";
@@ -1779,9 +1821,7 @@ window.addEventListener("DOMContentLoaded", () => {
   renderThemeDropdown();
   applyTheme(activeThemeIdx, colorMode);
   applyAppLanguage();
-  document.getElementById("vaultPinSet").value = localStorage.getItem("kp_vault_pin") || "";
   initFirebaseApp();
-  checkVaultShield();
   initCvBuilder();
 });
 
@@ -1901,13 +1941,53 @@ function switchTab(tabId) {
 function openModal(id) { document.getElementById(id).classList.add("active"); }
 function closeModal(id) { document.getElementById(id).classList.remove("active"); }
 
+// ================= FIREBASE CONNECTIVITY CHECK =================
+async function ensureRealtimeDatabaseOnline() {
+  if (!db) throw Object.assign(new Error("Firebase Realtime Database is not initialized."), { code: "app/database-not-initialized" });
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    throw Object.assign(new Error("This device reports that it is offline. Reconnect to the internet and try again."), { code: "app/device-offline" });
+  }
+  if (typeof db.goOnline === "function") db.goOnline();
+  const infoRef = db.ref(".info/connected");
+  const connected = await new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (value, error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      infoRef.off("value", listener);
+      if (error) reject(error); else resolve(value);
+    };
+    const listener = snap => { if (snap.val() === true) finish(true); };
+    const timer = setTimeout(() => finish(false, Object.assign(new Error("Timed out while connecting to Firebase Realtime Database."), { code: "database/disconnected" })), 10000);
+    infoRef.on("value", listener, err => finish(false, err));
+  });
+  if (connected !== true) throw Object.assign(new Error("Firebase Realtime Database is not connected."), { code: "database/disconnected" });
+}
+
+function rtdbUserPath(collection, uid) { return `${collection}/${uid}`; }
+function rtdbRecordPath(collection, uid, id) { return `${collection}/${uid}/${id}`; }
+function rtdbSnapshotRecords(snapshot) {
+  const value = snapshot && snapshot.val();
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).map(([id, data]) => ({ id, ...(data || {}) }));
+}
+
 // ================= VAULT SHIELD & QUICK LOCK =================
 function checkVaultShield() {
-  const pin = localStorage.getItem("kp_vault_pin") || "";
-  document.getElementById("quickLockBtn").style.display = pin.length === 4 ? "inline-flex" : "none";
-  if (pin.length === 4 && !sessionStorage.getItem("kp_unlocked")) {
-    document.getElementById("accessShield").style.display = "flex";
-  }
+  const pinInput = document.getElementById("vaultPinSet");
+  const quickBtn = document.getElementById("quickLockBtn");
+  if (quickBtn) quickBtn.style.display = "inline-flex";
+  const shield = document.getElementById("accessShield");
+  if (!sessionStorage.getItem("kp_unlocked")) shield.style.display = "flex";
+  else shield.style.display = "none";
+}
+
+function openSignInForVault() {
+  document.getElementById("accessShield").style.display = "none";
+  openModal("settingsModal");
+  const email = document.getElementById("shieldEmail").value.trim();
+  if (email) document.getElementById("accEmail").value = email;
 }
 
 function lockVaultNow() {
@@ -1917,47 +1997,79 @@ function lockVaultNow() {
   document.getElementById("accessShield").style.display = "flex";
 }
 
-function saveVaultPin() {
-  const p = document.getElementById("vaultPinSet").value.trim();
-  if (p && p.length !== 4) { alert("PIN must be 4 digits or empty."); return; }
-  localStorage.setItem("kp_vault_pin", p);
-  sessionStorage.setItem("kp_unlocked", "1");
-  document.getElementById("quickLockBtn").style.display = p.length === 4 ? "inline-flex" : "none";
-  alert(p ? "4-digit Vault PIN enabled! Quick Lock button added to header." : "Vault PIN disabled.");
+async function sha256Hex(value) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function saveVaultPin() {
+  const oldPin = (document.getElementById("vaultOldPin")?.value || "").trim();
+  const newPin = (document.getElementById("vaultPinSet")?.value || "").trim();
+  const confirmPin = (document.getElementById("vaultPinConfirm")?.value || "").trim();
+  if (!isFirebaseOn || !auth || !auth.currentUser || !db) { showAppAlert("PIN set failed", "Please sign in to your Firebase account before setting a Vault PIN.", "error", 8000); return; }
+  if (!/^\d{4}$/.test(newPin)) { showAppAlert("PIN set failed", "New PIN must contain exactly 4 digits.", "error"); return; }
+  if (newPin !== confirmPin) { showAppAlert("PIN set failed", "New PIN and Confirm PIN do not match. Please enter them again.", "error"); return; }
+  try {
+    const user = auth.currentUser;
+    await ensureRealtimeDatabaseOnline();
+    const profileRef = db.ref(`kp_users/${user.uid}`);
+    const snap = await profileRef.once("value");
+    const savedHash = snap.exists() ? ((snap.val() || {}).vaultPinHash || "") : "";
+    if (savedHash) {
+      if (!/^\d{4}$/.test(oldPin)) { showAppAlert("PIN set failed", "Your Vault already has a PIN. Enter the old 4-digit PIN before changing it.", "error"); return; }
+      if (await sha256Hex(oldPin) !== savedHash) { showAppAlert("PIN set failed", "The old PIN is incorrect. Your existing PIN has not been changed.", "error"); return; }
+    } else if (oldPin) { showAppAlert("PIN set failed", "No previous PIN is saved for this account. Leave Old PIN empty and set a new PIN.", "error"); return; }
+    await profileRef.update({ uid: user.uid, email: (user.email || "").trim().toLowerCase(), vaultPinHash: await sha256Hex(newPin), updatedAt: Date.now() });
+    ["vaultOldPin", "vaultPinSet", "vaultPinConfirm"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    sessionStorage.setItem("kp_unlocked", "1");
+    const shield = document.getElementById("accessShield"); if (shield) shield.style.display = "none";
+    showAppAlert("New PIN set successfully", savedHash ? "Your Vault PIN has been changed and saved to your Firebase account." : "Your new 4-digit Vault PIN has been saved to your Firebase account.", "success", 7000);
+  } catch (e) {
+    console.error("Save/change Vault PIN failed:", e);
+    showAppAlert("PIN set failed", firebaseDatabaseErrorMessage(e, "pin"), "error", 9500);
+  }
 }
 
 async function unlockVaultShield() {
-  const email = document.getElementById("shieldEmail").value.trim();
-  const secret = document.getElementById("shieldSecret").value.trim();
-  const savedPin = localStorage.getItem("kp_vault_pin") || "";
-
-  if (savedPin && secret === savedPin) {
-    sessionStorage.setItem("kp_unlocked", "1");
-    document.getElementById("accessShield").style.display = "none";
+  const email = document.getElementById("shieldEmail").value.trim().toLowerCase();
+  const pin = document.getElementById("shieldSecret").value.trim();
+  if (!email) { showAppAlert("Vault unlock failed", "Your Firebase account email is required.", "error"); return; }
+  if (!/^\d{4}$/.test(pin)) { showAppAlert("Vault unlock failed", "Enter your 4-digit Vault PIN.", "error"); return; }
+  if (!isFirebaseOn || !auth || !db) {
+    showAppAlert("Vault unlock failed", "Firebase is not connected. PIN verification is unavailable.", "error");
     return;
   }
-  if (email && secret) {
-    if (isFirebaseOn && auth) {
-      try {
-        await auth.signInWithEmailAndPassword(email, secret);
-        sessionStorage.setItem("kp_unlocked", "1");
-        document.getElementById("accessShield").style.display = "none";
-        return;
-      } catch (e) {}
-    } else {
-      const users = JSON.parse(localStorage.getItem("kp_users") || "{}");
-      if (users[email] && users[email].pass === secret) {
-        currentUser = users[email];
-        localStorage.setItem("kp_active_user", JSON.stringify(currentUser));
-        sessionStorage.setItem("kp_unlocked", "1");
-        document.getElementById("accessShield").style.display = "none";
-        updateUserBadge();
-        loadAllVaultData();
-        return;
-      }
-    }
+  const user = auth.currentUser;
+  if (!user) {
+    showAppAlert("Sign-in required", "Please sign in to your Firebase account first, then unlock with your email and PIN.", "warning");
+    openSignInForVault();
+    return;
   }
-  alert("Access Denied: Wrong PIN or Account credentials.");
+  const accountEmail = (user.email || "").trim().toLowerCase();
+  if (!accountEmail || accountEmail !== email) {
+    showAppAlert("Email does not match", "Enter the email used by the Firebase account currently signed in: " + (accountEmail || "No email is available for this account") + ". If this is not your account, sign out and sign in with the correct email.", "error", 9000);
+    return;
+  }
+  try {
+    await ensureRealtimeDatabaseOnline();
+    const snap = await db.ref(`kp_users/${user.uid}`).once("value");
+    const savedHash = snap.exists() ? ((snap.val() || {}).vaultPinHash || "") : "";
+    if (!savedHash || savedHash !== await sha256Hex(pin)) {
+      showAppAlert("Vault unlock failed", "The PIN does not match the PIN saved in your Firebase account.", "error");
+      return;
+    }
+    sessionStorage.setItem("kp_unlocked", "1");
+    document.getElementById("accessShield").style.display = "none";
+    document.getElementById("shieldSecret").value = "";
+    currentUser = { uid: user.uid, email: user.email, name: user.displayName || user.email.split("@")[0] };
+    updateUserBadge();
+    await loadAllVaultData();
+    showAppAlert("Vault unlocked", "Your email and PIN were verified successfully.", "success");
+  } catch (e) {
+    console.error("Vault PIN verification failed:", e);
+    showAppAlert("Vault unlock failed", firebaseDatabaseErrorMessage(e, "pin"), "error", 9000);
+  }
 }
 
 // ================= DIRECT FIREBASE INITIALIZATION =================
@@ -1965,25 +2077,52 @@ function initFirebaseApp() {
   const badge = document.getElementById("dbBadge");
   const ghTag = isGitHubPagesHost() ? " • GitHub Pages" : "";
   try {
-    if (!firebase.apps.length) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-    }
-    db = firebase.firestore();
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     auth = firebase.auth();
+    db = firebase.database();
     isFirebaseOn = true;
+    db.goOnline();
     badge.className = "badge badge-ok";
     badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> ${FIREBASE_CONFIG.projectId}${ghTag}`;
 
-    auth.onAuthStateChanged(u => {
-      currentUser = u ? { uid: u.uid, email: u.email, name: u.displayName || u.email.split("@")[0] } : null;
+    auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
+      console.warn("Firebase auth persistence setup:", err);
+    });
+    auth.onAuthStateChanged(async u => {
+      currentUser = u ? { uid: u.uid, email: u.email, name: u.displayName || (u.email || "").split("@")[0] } : null;
       updateUserBadge();
-      loadAllVaultData();
+      await loadAllVaultData();
+      if (u) {
+        const shieldEmailInput = document.getElementById("shieldEmail");
+        if (shieldEmailInput && u.email) shieldEmailInput.value = u.email.trim().toLowerCase();
+        try {
+          const profile = await db.ref(`kp_users/${u.uid}`).once("value");
+          const hasVaultPin = profile.exists() && !!((profile.val() || {}).vaultPinHash);
+          if (hasVaultPin && sessionStorage.getItem("kp_unlocked") !== "1") {
+            document.getElementById("accessShield").style.display = "flex";
+          } else {
+            sessionStorage.setItem("kp_unlocked", "1");
+            document.getElementById("accessShield").style.display = "none";
+          }
+        } catch (profileError) {
+          console.error("Could not check Firebase Vault PIN:", profileError);
+          document.getElementById("accessShield").style.display = "flex";
+        }
+      } else {
+        sessionStorage.removeItem("kp_unlocked");
+        document.getElementById("accessShield").style.display = "none";
+      }
+    }, err => {
+      console.error("Firebase auth state error:", err);
+      badge.className = "badge badge-danger";
+      badge.textContent = "Firebase Auth Error";
+      alert("Firebase authentication error: " + (err.message || err));
     });
   } catch (e) {
-    console.warn("Firebase fallback to local:", e);
+    console.error("Firebase initialization failed:", e);
     isFirebaseOn = false;
-    badge.className = "badge badge-warn";
-    badge.innerHTML = `<i class="fa-solid fa-database"></i> Local Vault${ghTag}`;
+    badge.className = "badge badge-danger";
+    badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Firebase unavailable${ghTag}`;
     useLocalAccount();
   }
 }
@@ -1994,51 +2133,134 @@ function useLocalAccount() {
   loadAllVaultData();
 }
 
+function showAppAlert(title, message, type = "info", duration = 5200) {
+  const host = document.getElementById("appAlertHost");
+  if (!host) { window.alert(title + "\n\n" + message); return; }
+  const icons = { success: "fa-circle-check", error: "fa-circle-exclamation", warning: "fa-triangle-exclamation", info: "fa-circle-info" };
+  const item = document.createElement("div");
+  item.className = "app-alert " + type;
+  item.setAttribute("role", type === "error" ? "alert" : "status");
+  const icon = document.createElement("div"); icon.className = "app-alert-icon";
+  const i = document.createElement("i"); i.className = "fa-solid " + (icons[type] || icons.info); icon.appendChild(i);
+  const body = document.createElement("div");
+  const heading = document.createElement("div"); heading.className = "app-alert-title"; heading.textContent = title;
+  const detail = document.createElement("div"); detail.className = "app-alert-message"; detail.textContent = message;
+  body.append(heading, detail);
+  const close = document.createElement("button"); close.className = "app-alert-close"; close.type = "button"; close.setAttribute("aria-label", "Close notification"); close.innerHTML = "&times;";
+  const remove = () => { if (item.parentNode) item.parentNode.removeChild(item); };
+  close.addEventListener("click", remove);
+  item.append(icon, body, close); host.appendChild(item);
+  if (duration > 0) window.setTimeout(remove, duration);
+}
+
+function firebaseAuthMessage(error, action) {
+  const code = (error && error.code) || "";
+  const messages = {
+    "auth/email-already-in-use": "This email address is already registered. Please sign in instead, or use another email address.",
+    "auth/invalid-email": "The email address format is invalid. Check it and try again.",
+    "auth/weak-password": "Your password is too weak. Use at least 6 characters and choose a stronger password.",
+    "auth/user-not-found": "No account was found with this email address. Please register first or check the email.",
+    "auth/wrong-password": "The password is incorrect. Please check it and try again.",
+    "auth/invalid-credential": "The email or password is incorrect. Please check your details and try again.",
+    "auth/user-disabled": "This account has been disabled. Please contact the app administrator.",
+    "auth/too-many-requests": "Too many attempts were made. Please wait a few minutes and try again.",
+    "auth/network-request-failed": "A network error occurred. Check your internet connection and try again.",
+    "auth/operation-not-allowed": "Email/Password sign-in is not enabled. In Firebase Console, open Authentication → Sign-in method and enable Email/Password.",
+    "auth/unauthorized-domain": "This website domain is not authorized in Firebase. Add this domain under Firebase Authentication → Settings → Authorized domains.",
+    "auth/configuration-not-found": "Firebase Authentication is not configured correctly. Enable Email/Password and verify the authorized domain in Firebase Console.",
+    "auth/invalid-api-key": "The Firebase API key is invalid. Check the Firebase configuration in the app.",
+    "auth/requires-recent-login": "For security, sign in again before performing this action."
+  };
+  let detail = messages[code] || ((error && error.message) ? error.message.replace(/^Firebase:\s*/i, "") : "An unexpected authentication error occurred.");
+  if (code === "auth/configuration-not-found" || code === "auth/unauthorized-domain") detail += " Current domain: " + window.location.hostname + ".";
+  return (action === "signup" ? "Registration failed. " : action === "login" ? "Login failed. " : "Authentication failed. ") + detail + (code ? " (" + code + ")" : "");
+}
+
 async function authAccount(type) {
   const name = document.getElementById("accName").value.trim();
-  const email = document.getElementById("accEmail").value.trim();
-  const pass = document.getElementById("accPass").value.trim();
-  if (!email || !pass) { alert("Enter email and password."); return; }
+  const email = document.getElementById("accEmail").value.trim().toLowerCase();
+  const pass = document.getElementById("accPass").value;
+  const isSignup = type === "signup";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showAppAlert(isSignup ? "Registration failed" : "Login failed", "Please enter a valid email address.", "error"); return;
+  }
+  if (!pass) { showAppAlert(isSignup ? "Registration failed" : "Login failed", "Please enter your password.", "error"); return; }
+  if (pass.length < 6) { showAppAlert(isSignup ? "Registration failed" : "Login failed", "Password must contain at least 6 characters.", "error"); return; }
+  if (isSignup && !name) { showAppAlert("Registration failed", "Please enter your name before creating an account.", "error"); return; }
 
-  if (isFirebaseOn && auth) {
-    try {
-      if (type === "signup") {
+  const submitButtons = document.querySelectorAll('#authFormArea button');
+  submitButtons.forEach(b => { b.disabled = true; b.style.opacity = ".65"; });
+  try {
+    if (isFirebaseOn && auth) {
+      if (isSignup) {
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         if (name) await cred.user.updateProfile({ displayName: name });
+        currentUser = { uid: cred.user.uid, email: cred.user.email, name: name || email.split("@")[0] };
+        showAppAlert("Registration successful", "Your Kagoj Potro account has been created successfully. You are now signed in.", "success");
       } else {
-        await auth.signInWithEmailAndPassword(email, pass);
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
+        currentUser = { uid: cred.user.uid, email: cred.user.email, name: cred.user.displayName || email.split("@")[0] };
+        showAppAlert("Login successful", "Welcome back, " + currentUser.name + ". You have signed in successfully.", "success");
+      }
+      updateUserBadge();
+      await loadAllVaultData();
+      let profile = null;
+      if (db && auth.currentUser) {
+        try { profile = await db.ref(`kp_users/${auth.currentUser.uid}`).once("value"); }
+        catch (profileReadError) {
+          console.warn("Signed in, but the vault profile could not be read:", profileReadError);
+          showAppAlert("Account signed in; vault check needs attention", "Login succeeded, but Kagoj Potro could not read your saved Vault PIN settings. Check your Realtime Database Rules and try again.", "warning", 8000);
+        }
+      }
+      const hasVaultPin = !!(profile && profile.exists() && (profile.val() || {}).vaultPinHash);
+      if (hasVaultPin) {
+        sessionStorage.removeItem("kp_unlocked");
+        document.getElementById("accessShield").style.display = "flex";
+        document.getElementById("shieldEmail").value = (auth.currentUser.email || "").toLowerCase();
+      } else {
+        sessionStorage.setItem("kp_unlocked", "1");
+        document.getElementById("accessShield").style.display = "none";
+      }
+      closeModal("settingsModal");
+    } else {
+      const users = JSON.parse(localStorage.getItem("kp_users") || "{}");
+      if (isSignup) {
+        if (users[email]) { showAppAlert("Registration failed", "An account with this email already exists. Please sign in.", "error"); return; }
+        users[email] = { uid: "u_" + email, email, pass, name: name || email.split("@")[0] };
+        localStorage.setItem("kp_users", JSON.stringify(users));
+        currentUser = users[email];
+        localStorage.setItem("kp_active_user", JSON.stringify(currentUser));
+        showAppAlert("Registration successful", "Your account was created on this device. Firebase is not connected, so this account is not synced to the cloud.", "success", 7500);
+      } else {
+        if (!users[email] || users[email].pass !== pass) { showAppAlert("Login failed", "The email or password is incorrect for the account saved on this device.", "error"); return; }
+        currentUser = users[email];
+        localStorage.setItem("kp_active_user", JSON.stringify(currentUser));
+        showAppAlert("Login successful", "Welcome back, " + currentUser.name + ". You are signed in on this device.", "success");
       }
       sessionStorage.setItem("kp_unlocked", "1");
+      updateUserBadge();
+      await loadAllVaultData();
       closeModal("settingsModal");
-    } catch (e) {
-      const hint = e.code === "auth/configuration-not-found"
-        ? "\n\nTip: In Firebase Console -> Build -> Authentication -> Sign-in method, enable Email/Password and ensure your domain (" + window.location.hostname + ") is in Authorized domains."
-        : "";
-      alert("Auth error: " + e.message + hint);
     }
-  } else {
-    const users = JSON.parse(localStorage.getItem("kp_users") || "{}");
-    if (type === "signup") {
-      if (users[email]) { alert("Account exists."); return; }
-      users[email] = { uid: "u_" + email, email, pass, name: name || email.split("@")[0] };
-      localStorage.setItem("kp_users", JSON.stringify(users));
-      currentUser = users[email];
-      localStorage.setItem("kp_active_user", JSON.stringify(currentUser));
-    } else {
-      if (!users[email] || users[email].pass !== pass) { alert("Wrong email or password."); return; }
-      currentUser = users[email];
-      localStorage.setItem("kp_active_user", JSON.stringify(currentUser));
-    }
-    sessionStorage.setItem("kp_unlocked", "1");
-    updateUserBadge();
-    loadAllVaultData();
-    closeModal("settingsModal");
+  } catch (e) {
+    console.error("Kagoj Potro " + (isSignup ? "registration" : "login") + " error:", e);
+    showAppAlert(isSignup ? "Registration failed" : "Login failed", firebaseAuthMessage(e, type), "error", 8500);
+  } finally {
+    submitButtons.forEach(b => { b.disabled = false; b.style.opacity = ""; });
   }
 }
 
 async function signOutAccount() {
-  if (isFirebaseOn && auth) await auth.signOut();
-  else { localStorage.removeItem("kp_active_user"); currentUser = null; updateUserBadge(); loadAllVaultData(); }
+  try {
+    sessionStorage.removeItem("kp_unlocked");
+    unlockedKhams = {};
+    if (isFirebaseOn && auth) await auth.signOut();
+    else { localStorage.removeItem("kp_active_user"); currentUser = null; updateUserBadge(); await loadAllVaultData(); }
+    showAppAlert("Logout successful", "You have been signed out of Kagoj Potro successfully.", "success");
+  } catch (e) {
+    console.error("Kagoj Potro logout error:", e);
+    showAppAlert("Logout failed", "We could not sign you out. " + ((e && e.message) || "Please try again."), "error", 8000);
+  }
 }
 
 function updateUserBadge() {
@@ -2064,25 +2286,40 @@ const DEFAULT_KHAMS = ["Personal IDs", "Education", "Certificates", "Bills & Rec
 
 async function loadAllVaultData() {
   const uid = uidKey();
+  const loadSeq = ++vaultLoadSeq;
   if (isFirebaseOn && db && currentUser) {
     try {
-      const kSnap = await db.collection("kp_khams").where("uid", "==", uid).get();
-      khamList = kSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      await ensureRealtimeDatabaseOnline();
+      const [kSnap, fSnap, nSnap] = await Promise.all([
+        db.ref(rtdbUserPath("kp_khams", uid)).once("value"),
+        db.ref(rtdbUserPath("kp_files", uid)).once("value"),
+        db.ref(rtdbUserPath("kp_notes", uid)).once("value")
+      ]);
+      if (loadSeq !== vaultLoadSeq || uidKey() !== uid) return;
+      const cloudKhams = rtdbSnapshotRecords(kSnap);
+      const cachedKhams = JSON.parse(localStorage.getItem("kp_khams_" + uid) || "[]");
+      const merged = new Map();
+      cloudKhams.forEach(k => merged.set(k.id || (k.name || "").toLowerCase(), k));
+      cachedKhams.filter(k => k && k.name).forEach(k => {
+        const key = k.id || k.name.toLowerCase();
+        if (!merged.has(key)) merged.set(key, k);
+      });
+      khamList = [...merged.values()];
       if (!khamList.length) khamList = DEFAULT_KHAMS.map((n, i) => ({ id: "def_" + i, uid, name: n, pinned: false, pin: "" }));
-
-      const fSnap = await db.collection("kp_files").where("uid", "==", uid).get();
-      fileList = fSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt - a.createdAt);
-
-      const nSnap = await db.collection("kp_notes").where("uid", "==", uid).get();
-      noteList = nSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt - a.createdAt);
+      fileList = rtdbSnapshotRecords(fSnap).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      noteList = rtdbSnapshotRecords(nSnap).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      persistLocalVault();
     } catch (e) {
-      console.warn("Firestore read fallback:", e);
+      console.warn("Realtime Database read fallback:", e);
+      if (loadSeq !== vaultLoadSeq || uidKey() !== uid) return;
       loadLocalVaultFallback(uid);
+      if (currentUser) showAppAlert("Cloud data could not be loaded", "Showing saved data from this device. Check Realtime Database Rules for kp_khams, kp_files and kp_notes. Details: " + (e.message || e), "warning", 9000);
     }
   } else {
+    if (loadSeq !== vaultLoadSeq) return;
     loadLocalVaultFallback(uid);
   }
-
+  if (loadSeq !== vaultLoadSeq || uidKey() !== uid) return;
   refreshKhamSelectors();
   renderEnvelopes();
   renderFiles();
@@ -2117,23 +2354,38 @@ async function createNewKhamPrompt() {
   const name = prompt("Enter new Kham (Envelope) name:");
   if (!name || !name.trim()) return;
   const clean = name.trim();
-  if (khamList.some(k => k.name.toLowerCase() === clean.toLowerCase())) {
-    alert("This Kham already exists.");
+  if (!currentUser || !isFirebaseOn || !db) {
+    showAppAlert("Sign in required", "Please sign in with your Firebase account before creating a Kham. Your Khams will then sync across devices.", "warning");
+    openModal("settingsModal");
     return;
   }
-  const item = { uid: uidKey(), name: clean, pinned: false, pin: "", createdAt: Date.now() };
-  if (isFirebaseOn && db && currentUser) {
-    try {
-      await db.collection("kp_khams").add(item);
-      await loadAllVaultData();
-      return;
-    } catch (e) {}
+  if (khamList.some(k => (k.name || "").toLowerCase() === clean.toLowerCase())) {
+    showAppAlert("Kham already exists", 'A Kham named "' + clean + '" is already in your list. Choose a different name.', "warning");
+    return;
   }
-  item.id = "k_" + Date.now();
-  khamList.push(item);
-  persistLocalVault();
-  refreshKhamSelectors();
-  renderEnvelopes();
+  const ownerUid = currentUser.uid;
+  const item = { uid: ownerUid, name: clean, pinned: false, pin: "", createdAt: Date.now() };
+  try {
+    await ensureRealtimeDatabaseOnline();
+    const docRef = db.ref(rtdbUserPath("kp_khams", ownerUid)).push();
+    await docRef.set(item);
+    // Update the visible list and local cache immediately after the cloud write succeeds.
+    if (!currentUser || currentUser.uid !== ownerUid) {
+      showAppAlert("Kham saved", '"' + clean + '" was saved to your account. Sign back into that account to view it.', "success");
+      return;
+    }
+    khamList = khamList.filter(k => k.id !== docRef.key && (k.name || "").toLowerCase() !== clean.toLowerCase());
+    khamList.push({ id: docRef.key, ...item });
+    persistLocalVault();
+    refreshKhamSelectors();
+    renderEnvelopes();
+    renderFiles();
+    showAppAlert("Kham created successfully", '"' + clean + '" has been saved to Firebase and added to Your Khams.', "success");
+  } catch (e) {
+    console.error("Create Kham failed:", e);
+    const code = e && e.code ? " (" + e.code + ")" : "";
+    showAppAlert("Could not create Kham", "Firebase did not save this Kham. Check your internet connection and Realtime Database Rules (kp_khams/$uid must allow the signed-in owner to write). " + ((e && e.message) || "Please try again.") + code, "error", 9500);
+  }
 }
 
 async function togglePinKham(e, khamId) {
@@ -2142,7 +2394,7 @@ async function togglePinKham(e, khamId) {
   if (!k) return;
   k.pinned = !k.pinned;
   if (isFirebaseOn && db && currentUser && !khamId.startsWith("def_")) {
-    try { await db.collection("kp_khams").doc(khamId).update({ pinned: k.pinned }); } catch (err) {}
+    try { await db.ref(rtdbRecordPath("kp_khams", currentUser.uid, khamId)).update({ pinned: k.pinned }); } catch (err) {}
   }
   persistLocalVault();
   renderEnvelopes();
@@ -2162,9 +2414,9 @@ async function renameKhamAction(e, khamId) {
 
   if (isFirebaseOn && db && currentUser) {
     try {
-      if (!khamId.startsWith("def_")) await db.collection("kp_khams").doc(khamId).update({ name: clean });
+      if (!khamId.startsWith("def_")) await db.ref(rtdbRecordPath("kp_khams", currentUser.uid, khamId)).update({ name: clean });
       for (const f of fileList.filter(x => x.kham === clean)) {
-        if (f.id && !f.id.startsWith("f_")) await db.collection("kp_files").doc(f.id).update({ kham: clean });
+        if (f.id && !f.id.startsWith("f_")) await db.ref(rtdbRecordPath("kp_files", currentUser.uid, f.id)).update({ kham: clean });
       }
     } catch (err) {}
   }
@@ -2183,16 +2435,16 @@ async function lockKhamAction(e, khamId) {
     if (check !== k.pin) { alert("Wrong PIN!"); return; }
     k.pin = "";
     delete unlockedKhams[k.name];
-    alert("Kham lock removed.");
+    showAppAlert("Kham unlocked", "The PIN lock has been removed.", "success");
   } else {
     const newPin = prompt(`Set a 4-digit PIN lock for "${k.name}":`);
     if (!newPin || newPin.trim().length < 4) { alert("Enter at least 4 characters/digits."); return; }
     k.pin = newPin.trim();
     delete unlockedKhams[k.name];
-    alert(`Kham "${k.name}" is now locked!`);
+    showAppAlert("Kham locked", `Kham "${k.name}" is now protected with a PIN.`, "success");
   }
   if (isFirebaseOn && db && currentUser && !khamId.startsWith("def_")) {
-    try { await db.collection("kp_khams").doc(khamId).update({ pin: k.pin }); } catch (err) {}
+    try { await db.ref(rtdbRecordPath("kp_khams", currentUser.uid, khamId)).update({ pin: k.pin }); } catch (err) {}
   }
   persistLocalVault();
   renderEnvelopes();
@@ -2281,28 +2533,55 @@ function openAddFileModal() {
 }
 
 function handleNewFilePick(input) {
-  const file = input.files[0];
+  const file = input.files && input.files[0];
   if (!file) return;
+  const maxBytes = 5 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    alert("File is too large. Please choose a file up to 5 MB (Realtime Database free-plan limit).");
+    input.value = "";
+    pickedFilePayload = null;
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => alert("Could not read this file. Please choose it again.");
   reader.onload = async e => {
-    let dataUrl = e.target.result;
-    const ext = (file.name.split(".").pop() || "").toLowerCase();
-    const isImg = ["jpg", "jpeg", "png", "webp"].includes(ext) || file.type.startsWith("image/");
-    if (isImg) dataUrl = await compressDataUrl(dataUrl, 1280, 0.78);
-
-    pickedFilePayload = {
-      fileName: file.name,
-      ext: ext || "file",
-      mime: file.type || "application/octet-stream",
-      dataUrl,
-      isImg
-    };
-    if (!document.getElementById("newFileName").value.trim()) {
-      document.getElementById("newFileName").value = file.name.replace(/\.[^/.]+$/, "");
+    try {
+      let dataUrl = e.target.result;
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      const isImg = ["jpg", "jpeg", "png", "webp"].includes(ext) || file.type.startsWith("image/");
+      if (isImg) dataUrl = await compressDataUrl(dataUrl, 1600, 0.82);
+      pickedFilePayload = {
+        fileName: file.name,
+        ext: ext || "file",
+        mime: file.type || "application/octet-stream",
+        dataUrl,
+        size: file.size,
+        isImg
+      };
+      if (!document.getElementById("newFileName").value.trim()) {
+        document.getElementById("newFileName").value = file.name.replace(/\.[^/.]+$/, "");
+      }
+      document.getElementById("pickedFileInfo").textContent = `Ready: ${file.name} (${ext.toUpperCase()})`;
+    } catch (err) {
+      console.error("File preparation failed:", err);
+      alert("Could not prepare this file. Please try another file.");
     }
-    document.getElementById("pickedFileInfo").textContent = `Ready: ${file.name} (${ext.toUpperCase()})`;
   };
   reader.readAsDataURL(file);
+}
+
+function firebaseDatabaseErrorMessage(error, context = "database") {
+  const code = (error && error.code) || "unknown";
+  const msg = (error && (error.serverResponse || error.message)) || "No additional server details were returned.";
+  const map = {
+    "permission_denied": "Realtime Database Rules blocked this request. Allow only the signed-in owner to read/write their own kp_users, kp_khams, kp_files and kp_notes paths.",
+    "PERMISSION_DENIED": "Realtime Database Rules blocked this request. Check owner-only rules for the current user's data path.",
+    "database/disconnected": "The app could not connect to Firebase Realtime Database. Check internet access and the exact databaseURL.",
+    "unavailable": "Firebase Realtime Database is temporarily unreachable. Check the internet connection, database instance status and Rules, then retry.",
+    "app/device-offline": "Your browser reports that it is offline. Reconnect to the internet and retry.",
+    "app/database-not-initialized": "Firebase Realtime Database did not initialize. Check the database SDK and databaseURL."
+  };
+  return (map[code] || "The Realtime Database operation failed. Check the database URL, internet connection and Realtime Database Rules.") + " Error code: " + code + ". Server detail: " + String(msg).slice(0, 500);
 }
 
 async function saveNewFile() {
@@ -2311,61 +2590,66 @@ async function saveNewFile() {
   const inlineKham = document.getElementById("newKhamInline").value.trim();
   const note = document.getElementById("newFileNote").value.trim();
   const expiryDate = document.getElementById("newFileExpiry").value;
-
-  if (!title || !pickedFilePayload) { alert("Enter file name and choose a file."); return; }
-
-  if (inlineKham) {
-    kham = inlineKham;
-    if (!khamList.some(k => k.name.toLowerCase() === kham.toLowerCase())) {
-      const kObj = { uid: uidKey(), name: kham, pinned: false, pin: "", createdAt: Date.now() };
-      if (isFirebaseOn && db && currentUser) {
-        try { await db.collection("kp_khams").add(kObj); } catch (e) {}
-      } else { kObj.id = "k_" + Date.now(); khamList.push(kObj); }
-    }
+  const saveBtn = document.getElementById("saveFileBtn");
+  if (!currentUser || !isFirebaseOn || !db) {
+    showAppAlert("Sign in required", "Please sign in to Firebase before saving files.", "warning");
+    openModal("settingsModal");
+    return;
   }
-
-  const record = {
-    uid: uidKey(),
-    title, kham, note, expiryDate,
-    fileName: pickedFilePayload.fileName,
-    ext: pickedFilePayload.ext,
-    mime: pickedFilePayload.mime,
-    isImg: pickedFilePayload.isImg,
-    dataUrl: pickedFilePayload.dataUrl,
-    createdAt: Date.now()
-  };
-
-  if (isFirebaseOn && db && currentUser) {
-    try {
-      await db.collection("kp_files").add(record);
-      await loadAllVaultData();
-    } catch (e) {
-      record.id = "f_" + Date.now();
-      fileList.unshift(record);
-      persistLocalVault();
-      refreshKhamSelectors();
-      renderEnvelopes();
-      renderFiles();
-      checkExpiringDocuments();
+  if (!title || !pickedFilePayload) { showAppAlert("File not saved", "Enter a file name and choose a file.", "warning"); return; }
+  if (pickedFilePayload.size > 5 * 1024 * 1024) {
+    showAppAlert("File too large", "To keep Kagoj Potro within Firebase Realtime Database free limits, choose a file up to 5 MB.", "warning", 8500);
+    return;
+  }
+  saveBtn.disabled = true;
+  saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving to Realtime Database...';
+  try {
+    await ensureRealtimeDatabaseOnline();
+    const uid = currentUser.uid;
+    if (inlineKham) {
+      kham = inlineKham;
+      let existing = khamList.find(k => k.name.toLowerCase() === kham.toLowerCase());
+      if (!existing) {
+        const kObj = { uid, name: kham, pinned: false, pin: "", createdAt: Date.now() };
+        const khamRef = db.ref(rtdbUserPath("kp_khams", uid)).push();
+        await khamRef.set(kObj);
+        khamList.push({ id: khamRef.key, ...kObj });
+      } else kham = existing.name;
     }
-  } else {
-    record.id = "f_" + Date.now();
-    fileList.unshift(record);
+    if (!kham) throw new Error("Select a Kham or enter a new Kham name.");
+    const record = {
+      uid, title, kham, note, expiryDate,
+      fileName: pickedFilePayload.fileName,
+      ext: pickedFilePayload.ext,
+      mime: pickedFilePayload.mime,
+      isImg: pickedFilePayload.isImg,
+      dataUrl: pickedFilePayload.dataUrl,
+      createdAt: Date.now()
+    };
+    const fileRef = db.ref(rtdbUserPath("kp_files", uid)).push();
+    await fileRef.set(record);
+    fileList.unshift({ id: fileRef.key, ...record });
     persistLocalVault();
     refreshKhamSelectors();
     renderEnvelopes();
     renderFiles();
     checkExpiringDocuments();
+    document.getElementById("newFileName").value = "";
+    document.getElementById("newKhamInline").value = "";
+    document.getElementById("newFileNote").value = "";
+    document.getElementById("newFileExpiry").value = "";
+    document.getElementById("newFileInput").value = "";
+    document.getElementById("pickedFileInfo").textContent = "";
+    pickedFilePayload = null;
+    closeModal("addFileModal");
+    showAppAlert("File saved successfully", "Your file and its details have been saved in Firebase Realtime Database under your account.", "success", 6500);
+  } catch (e) {
+    console.error("File upload/save failed:", e);
+    showAppAlert("File save failed", firebaseDatabaseErrorMessage(e, "file"), "error", 12000);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = '<i class="fa-solid fa-check"></i> Store in Kham';
   }
-
-  document.getElementById("newFileName").value = "";
-  document.getElementById("newKhamInline").value = "";
-  document.getElementById("newFileNote").value = "";
-  document.getElementById("newFileExpiry").value = "";
-  document.getElementById("newFileInput").value = "";
-  document.getElementById("pickedFileInfo").textContent = "";
-  pickedFilePayload = null;
-  closeModal("addFileModal");
 }
 
 function getFileIconHtml(ext) {
@@ -2413,7 +2697,7 @@ function renderFiles() {
 
   grid.innerHTML = filtered.map(f => {
     const thumb = f.isImg
-      ? `<img src="${f.dataUrl}" alt="${esc(f.title)}" loading="lazy">`
+      ? `<img src="${f.fileUrl || f.dataUrl || ""}" alt="${esc(f.title)}" loading="lazy">`
       : `${getFileIconHtml(f.ext)}<span style="font-size:0.76rem; color:var(--text-muted);">${esc(f.fileName || f.ext.toUpperCase())}</span>`;
 
     const expBadge = f.expiryDate
@@ -2442,56 +2726,106 @@ function renderFiles() {
   }).join("");
 }
 
-function openFileViewer(id) {
+async function openFileViewer(id) {
   const f = fileList.find(item => item.id === id);
   if (!f) return;
   currentViewingFile = f;
-
   document.getElementById("viewerTitle").textContent = `${f.title} (${f.kham})`;
   const body = document.getElementById("viewerBody");
   const dlBtn = document.getElementById("viewerDownloadBtn");
-  dlBtn.href = f.dataUrl;
-  dlBtn.download = f.fileName || `${f.title}.${f.ext}`;
-
-  if (f.isImg) {
-    body.innerHTML = `<img src="${f.dataUrl}" style="max-width:100%; max-height:60vh; border-radius:12px;">`;
-  } else if (f.ext === "pdf") {
-    body.innerHTML = `<iframe src="${f.dataUrl}" style="width:100%; height:58vh; border:1px solid var(--border-color); border-radius:12px;"></iframe>`;
-  } else if (f.ext === "txt") {
-    try {
-      const decoded = decodeURIComponent(escape(atob(f.dataUrl.split(",")[1] || "")));
-      body.innerHTML = `<pre style="text-align:left; white-space:pre-wrap; background:var(--bg-main); padding:14px; border-radius:12px; max-height:55vh; overflow:auto;">${esc(decoded)}</pre>`;
-    } catch (e) {
-      body.innerHTML = `<p>Click Download to view file.</p>`;
-    }
-  } else {
-    body.innerHTML = `<div style="padding:24px;">${getFileIconHtml(f.ext)}<h4>${esc(f.fileName || f.title)}</h4></div>`;
-  }
+  body.innerHTML = '<p style="padding:24px;">Loading file...</p>';
   openModal("openFileModal");
+  try {
+    let url = f.fileUrl || f.dataUrl || "";
+    if (!url) throw new Error("File link is missing.");
+    currentViewingFile.resolvedUrl = url;
+    dlBtn.href = url;
+    dlBtn.download = f.fileName || `${f.title}.${f.ext}`;
+    dlBtn.onclick = async ev => { ev.preventDefault(); await downloadCurrentFile(); };
+    if (f.isImg) {
+      body.innerHTML = `<img src="${url}" style="max-width:100%; max-height:60vh; border-radius:12px;">`;
+    } else if (f.ext === "pdf") {
+      body.innerHTML = `<iframe src="${url}" style="width:100%; height:58vh; border:1px solid var(--border-color); border-radius:12px;"></iframe>`;
+    } else if (f.ext === "txt" && f.dataUrl) {
+      try {
+        const decoded = decodeURIComponent(escape(atob(f.dataUrl.split(",")[1] || "")));
+        body.innerHTML = `<pre style="text-align:left; white-space:pre-wrap; background:var(--bg-main); padding:14px; border-radius:12px; max-height:55vh; overflow:auto;">${esc(decoded)}</pre>`;
+      } catch (e) { body.innerHTML = `<p>Click Download to view file.</p>`; }
+    } else {
+      body.innerHTML = `<div style="padding:24px;">${getFileIconHtml(f.ext)}<h4>${esc(f.fileName || f.title)}</h4><p>Use Download to open this file.</p></div>`;
+    }
+  } catch (e) {
+    console.error("Open file failed:", e);
+    body.innerHTML = `<p style="padding:24px;color:var(--danger);">Could not open file: ${esc(e.message || e)}</p>`;
+  }
 }
 
 function printCurrentViewerFile() {
   if (!currentViewingFile) return;
   const w = window.open("", "_blank");
   if (currentViewingFile.isImg) {
-    w.document.write(`<img src="${currentViewingFile.dataUrl}" style="max-width:100%;" onload="window.print();window.close();">`);
+    w.document.write(`<img src="${(currentViewingFile.resolvedUrl || currentViewingFile.fileUrl || currentViewingFile.dataUrl)}" style="max-width:100%;" onload="window.print();window.close();">`);
   } else {
-    w.location.href = currentViewingFile.dataUrl;
+    w.location.href = currentViewingFile.resolvedUrl || currentViewingFile.fileUrl || currentViewingFile.dataUrl;
+  }
+}
+
+async function downloadCurrentFile() {
+  if (!currentViewingFile) return;
+  const f = currentViewingFile;
+  try {
+    const url = f.resolvedUrl || f.fileUrl || f.dataUrl || "";
+    if (!url) throw new Error("The download link is missing.");
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Download request failed (HTTP " + response.status + ").");
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = objectUrl; a.download = f.fileName || (f.title + (f.ext ? "." + f.ext : ""));
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    showAppAlert("Download started", "Your file download has started.", "success");
+  } catch (e) {
+    console.error("File download failed:", e);
+    const fallbackUrl = f.resolvedUrl || f.fileUrl || f.dataUrl;
+    if (fallbackUrl) {
+      window.open(fallbackUrl, "_blank", "noopener");
+      showAppAlert("Opened file link", "This browser blocked a direct download. The file has been opened in a new tab; use the browser's download option.", "info", 8500);
+    } else showAppAlert("Download failed", "Could not download this file. " + (e.message || e), "error", 8500);
+  }
+}
+
+async function shareAppWithFriends() {
+  const appUrl = window.location.href.split("#")[0];
+  const shareData = { title: "Kagoj Potro", text: "Try Kagoj Potro — create your own account and manage your digital documents, files and resume in one place.", url: appUrl };
+  try {
+    if (navigator.share) { await navigator.share(shareData); showAppAlert("App shared", "Kagoj Potro share sheet opened successfully.", "success"); return; }
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(appUrl); showAppAlert("App link copied", "Kagoj Potro link copied. Send it to your friends so they can open the app and create their own account.", "success", 8000); return; }
+    window.prompt("Copy this Kagoj Potro link and send it to your friends:", appUrl);
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    showAppAlert("Share failed", "Could not open the share feature. Copy the app link from the address bar and send it to your friends.", "error", 8000);
   }
 }
 
 async function shareCurrentFile() {
   if (!currentViewingFile) return;
   try {
-    const res = await fetch(currentViewingFile.dataUrl);
+    const res = await fetch(currentViewingFile.resolvedUrl || currentViewingFile.fileUrl || currentViewingFile.dataUrl);
     const blob = await res.blob();
     const file = new File([blob], currentViewingFile.fileName || "document", { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ title: currentViewingFile.title, files: [file] });
       return;
     }
-  } catch (e) {}
-  alert("Direct file share is supported on mobile browsers. Use Download to share manually.");
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    console.warn("Native file share unavailable:", e);
+  }
+  const fileUrl = currentViewingFile.resolvedUrl || currentViewingFile.fileUrl || currentViewingFile.dataUrl;
+  if (navigator.share && fileUrl) {
+    try { await navigator.share({ title: currentViewingFile.title || "Kagoj Potro file", text: "Shared from Kagoj Potro", url: fileUrl }); return; }
+    catch (shareError) { if (shareError && shareError.name === "AbortError") return; }
+  }
+  showAppAlert("Direct sharing unavailable", "This browser cannot share the file directly. Use Download, then attach the downloaded file in your preferred app.", "info", 8000);
 }
 
 async function moveFileKham(id) {
@@ -2501,7 +2835,7 @@ async function moveFileKham(id) {
   if (!target || !target.trim()) return;
   f.kham = target.trim();
   if (isFirebaseOn && db && currentUser && !id.startsWith("f_")) {
-    try { await db.collection("kp_files").doc(id).update({ kham: f.kham }); } catch (e) {}
+    try { await db.ref(rtdbRecordPath("kp_files", currentUser.uid, id)).update({ kham: f.kham }); } catch (e) {}
   }
   persistLocalVault();
   renderEnvelopes();
@@ -2511,7 +2845,7 @@ async function moveFileKham(id) {
 async function deleteFileItem(id) {
   if (!confirm("Delete this file?")) return;
   if (isFirebaseOn && db && currentUser && !id.startsWith("f_")) {
-    try { await db.collection("kp_files").doc(id).delete(); } catch (e) {}
+    try { await db.ref(rtdbRecordPath("kp_files", currentUser.uid, id)).remove(); } catch (e) {}
   }
   fileList = fileList.filter(f => f.id !== id);
   persistLocalVault();
@@ -2568,7 +2902,9 @@ async function saveNoteItem() {
   const nObj = { uid: uidKey(), title, body, createdAt: Date.now() };
   if (isFirebaseOn && db && currentUser) {
     try {
-      await db.collection("kp_notes").add(nObj);
+      const noteRef = db.ref(rtdbUserPath("kp_notes", currentUser.uid)).push();
+      await noteRef.set(nObj);
+      nObj.id = noteRef.key;
       await loadAllVaultData();
     } catch (e) {
       nObj.id = "n_" + Date.now();
@@ -2607,7 +2943,7 @@ function renderNotes() {
 async function deleteNoteItem(id) {
   if (!confirm("Delete note?")) return;
   if (isFirebaseOn && db && currentUser && !id.startsWith("n_")) {
-    try { await db.collection("kp_notes").doc(id).delete(); } catch (e) {}
+    try { await db.ref(rtdbRecordPath("kp_notes", currentUser.uid, id)).remove(); } catch (e) {}
   }
   noteList = noteList.filter(n => n.id !== id);
   persistLocalVault();
@@ -2984,7 +3320,8 @@ async function saveCvToKham() {
 
   if (isFirebaseOn && db && currentUser) {
     try {
-      await db.collection("kp_files").add(record);
+      const cvRef = db.ref(rtdbUserPath("kp_files", currentUser.uid)).push();
+      await cvRef.set(record);
       await loadAllVaultData();
     } catch (e) {
       record.id = "f_" + Date.now();
